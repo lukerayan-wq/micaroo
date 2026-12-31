@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  buildRoomUrl,
+  calculateRmsLevel,
+  computeEffectiveGain,
+  evaluateNoiseGate,
+  generateRoomId,
+  isVbCableDevice,
+  levelToSegments,
+  parseRoomIdFromSearch
+} from '../src/audio-utils.js';
+
+test('generateRoomId produces clean uppercase codes without ambiguous chars', () => {
+  const id = generateRoomId(6);
+  assert.equal(id.length, 6);
+  assert.match(id, /^[A-HJ-NP-Z2-9]{6}$/);
+});
+
+test('buildRoomUrl and parseRoomIdFromSearch round-trip cleanly', () => {
+  const url = buildRoomUrl('https://example.github.io/phonemic/', 'ab23cd');
+  assert.equal(url, 'https://example.github.io/phonemic/?room=AB23CD');
+  const parsed = parseRoomIdFromSearch(new URL(url).search);
+  assert.equal(parsed, 'AB23CD');
+  assert.equal(parseRoomIdFromSearch('?room=12'), null);
+  assert.equal(parseRoomIdFromSearch(''), null);
+});
+
+test('calculateRmsLevel handles silence, normal speech, and clamping', () => {
+  assert.equal(calculateRmsLevel([]), 0);
+  assert.equal(calculateRmsLevel(new Float32Array([0, 0, 0, 0])), 0);
+  const speech = calculateRmsLevel(new Float32Array([0.1, -0.1, 0.1, -0.1]));
+  assert.ok(speech > 0.2 && speech < 0.3);
+  const loud = calculateRmsLevel(new Float32Array([1, -1, 1, -1]));
+  assert.equal(loud, 1);
+});
+
+test('levelToSegments maps silence, green, yellow, and red zones', () => {
+  assert.deepEqual(levelToSegments(0, 16), { activeCount: 0, zone: 'silent' });
+  assert.deepEqual(levelToSegments(0.3, 16), { activeCount: 5, zone: 'green' });
+  assert.deepEqual(levelToSegments(0.7, 16), { activeCount: 12, zone: 'yellow' });
+  assert.deepEqual(levelToSegments(0.95, 16), { activeCount: 16, zone: 'red' });
+});
+
+test('evaluateNoiseGate opens on speech, holds smoothly, and closes after hold expires', () => {
+  // Threshold 0 is always open
+  assert.deepEqual(
+    evaluateNoiseGate({ level: 0, threshold: 0, isOpen: false, holdFrames: 2, currentHold: 0 }),
+    { isOpen: true, currentHold: 0 }
+  );
+
+  // Speech opens gate and loads hold frames
+  let state = evaluateNoiseGate({ level: 0.2, threshold: 0.1, isOpen: false, holdFrames: 2, currentHold: 0 });
+  assert.deepEqual(state, { isOpen: true, currentHold: 2 });
+
+  // Quiet frame decrements hold while staying open
+  state = evaluateNoiseGate({ level: 0.02, threshold: 0.1, ...state, holdFrames: 2 });
+  assert.deepEqual(state, { isOpen: true, currentHold: 1 });
+
+  state = evaluateNoiseGate({ level: 0.02, threshold: 0.1, ...state, holdFrames: 2 });
+  assert.deepEqual(state, { isOpen: true, currentHold: 0 });
+
+  // Next quiet frame closes gate
+  state = evaluateNoiseGate({ level: 0.02, threshold: 0.1, ...state, holdFrames: 2 });
+  assert.deepEqual(state, { isOpen: false, currentHold: 0 });
+});
+
+test('computeEffectiveGain respects open mic, mute, push-to-talk, and gate', () => {
+  assert.equal(computeEffectiveGain({ mode: 'open', muted: false, pttPressed: false, gateOpen: true }), 1);
+  assert.equal(computeEffectiveGain({ mode: 'open', muted: true, pttPressed: false, gateOpen: true }), 0);
+  assert.equal(computeEffectiveGain({ mode: 'open', muted: false, pttPressed: false, gateOpen: false }), 0);
+
+  assert.equal(computeEffectiveGain({ mode: 'ptt', muted: false, pttPressed: false, gateOpen: true }), 0);
+  assert.equal(computeEffectiveGain({ mode: 'ptt', muted: true, pttPressed: true, gateOpen: true }), 1);
+  assert.equal(computeEffectiveGain({ mode: 'ptt', muted: false, pttPressed: true, gateOpen: false }), 0);
+});
+
+test('isVbCableDevice detects VB-Cable outputs accurately', () => {
+  assert.equal(isVbCableDevice('CABLE Input (VB-Audio Virtual Cable)'), true);
+  assert.equal(isVbCableDevice('Speakers (Realtek High Definition Audio)'), false);
+  assert.equal(isVbCableDevice(''), false);
+});

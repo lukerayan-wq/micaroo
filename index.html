@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhoneMic — Use Android as a Windows Mic</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <h1>PhoneMic</h1>
+      <div class="mode-tabs" role="tablist">
+        <button id="mode-pc-btn" class="tab-btn active" type="button">PC Receiver</button>
+        <button id="mode-phone-btn" class="tab-btn" type="button">Android Mic</button>
+      </div>
+    </header>
+
+    <!-- PC RECEIVER VIEW -->
+    <section id="pc-view" class="panel">
+      <div id="pc-status" class="status-pill status-ready">Starting receiver...</div>
+
+      <div class="card pair-card">
+        <div>
+          <h2>1. Scan QR on Android</h2>
+          <p class="hint">Room Code: <strong id="room-code-display">------</strong></p>
+          <div class="inline-row">
+            <input id="pair-url-input" type="text" readonly aria-label="Pairing URL" />
+            <button id="copy-url-btn" class="btn btn-secondary" type="button">Copy Link</button>
+          </div>
+        </div>
+        <div id="qr-container" class="qr-box" aria-label="QR Code"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Route to VB-Cable</h2>
+        <div class="inline-row">
+          <select id="output-select" aria-label="Windows audio output device"></select>
+          <button id="refresh-outputs-btn" class="btn btn-secondary" type="button">Refresh</button>
+        </div>
+        <label class="check-row">
+          <input id="echo-override" type="checkbox" />
+          <span>Allow speaker output (check only if wearing headphones)</span>
+        </label>
+        <p id="echo-warning" class="warning-box">
+          Output muted to prevent speaker echo. Select <strong>CABLE Input (VB-Audio Virtual Cable)</strong> above.
+        </p>
+        <p class="hint">
+          Need VB-Cable? Download free at <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">vb-audio.com/Cable</a>, install once, and restart Windows.
+        </p>
+        <audio id="pc-audio-out" autoplay playsinline></audio>
+      </div>
+
+      <div class="card">
+        <h2>3. Voice Level &amp; Quality Test</h2>
+        <div id="pc-meter" aria-label="Incoming voice level"></div>
+        <div class="test-row">
+          <button id="pc-record-btn" class="btn btn-primary" type="button" disabled>Record 8s Test Clip</button>
+          <audio id="pc-playback" class="hidden" controls></audio>
+        </div>
+        <p class="hint">Playback uses your normal speakers so you can hear exact Wi-Fi mic quality.</p>
+      </div>
+    </section>
+
+    <!-- ANDROID PHONE SENDER VIEW -->
+    <section id="phone-view" class="panel hidden">
+      <div id="phone-status" class="status-pill status-ready">Ready. Tap Start Mic to connect.</div>
+
+      <div class="card">
+        <h2>1. Connect to PC</h2>
+        <div class="inline-row">
+          <input id="phone-room-input" type="text" placeholder="Room code (e.g. AB12CD)" maxlength="8" autocomplete="off" />
+          <button id="phone-start-btn" class="btn btn-primary" type="button">Start Mic</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Live Voice Meter</h2>
+        <div id="phone-meter" aria-label="Microphone voice level"></div>
+
+        <div class="radio-group">
+          <label><input id="mode-open" name="mic-mode" type="radio" value="open" checked /> Open Mic</label>
+          <label><input id="mode-ptt" name="mic-mode" type="radio" value="ptt" /> Push-to-Talk</label>
+        </div>
+
+        <button id="mute-btn" class="btn btn-big btn-secondary" type="button" disabled>Mute Mic</button>
+        <button id="ptt-btn" class="btn btn-big btn-ptt hidden" type="button" disabled>HOLD TO TALK</button>
+      </div>
+
+      <div class="card">
+        <h2>3. Anti-Feedback &amp; Test Mic</h2>
+        <label class="slider-label" for="gate-slider">
+          Noise Gate (blocks quiet speaker sound): <strong id="gate-value">8%</strong>
+        </label>
+        <input id="gate-slider" type="range" min="0" max="40" value="8" />
+
+        <label class="check-row">
+          <input id="noise-suppress-check" type="checkbox" checked />
+          <span>Browser Noise Suppression (reduces fan hum)</span>
+        </label>
+
+        <div class="test-row">
+          <button id="phone-record-btn" class="btn btn-secondary" type="button" disabled>Record 8s Test Clip</button>
+          <audio id="phone-playback" class="hidden" controls></audio>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
