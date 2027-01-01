@@ -13,8 +13,9 @@ The optional 8-second test clip stays in your browser tab and is removed when yo
 | PeerJS signalling (`0.peerjs.com`) | IP addresses, temporary room code, and connection setup details | No (never relays audio). A compromised signalling server could attempt a man-in-the-middle attack. |
 | Google STUN server (`stun.l.google.com`) | IP address only (helps your phone and PC find each other) | No (never relays audio) |
 | GitHub Pages (hosting) | IP address, pages visited (room codes stay after `#` and are not sent to GitHub) | No |
+| GoatCounter (`lukerayan.goatcounter.com`) | Home page only. Counts visits and button clicks. Sees page, referrer, browser, system, screen size and approximate location. Uses no cookies and does not store IP addresses. | No (cannot hear audio) |
 
-All JavaScript libraries (PeerJS and QRCode.js) are self-hosted in `vendor/`. No third-party CDN scripts run on the app page.
+The app page (`app.html`) has no visitor tracking. All JavaScript libraries (PeerJS and QRCode.js) are self-hosted in `vendor/`. No third-party CDN scripts run on the app page.
 
 ## Third-Party Apps & Drivers
 - Apps that use your microphone (such as Zoom, Google Meet, Discord, or AI avatars) may record you under their own policies. Micaroo has no control over them.
