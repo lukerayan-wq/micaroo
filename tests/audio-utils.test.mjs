@@ -83,10 +83,11 @@ test('isVbCableDevice detects VB-Cable outputs accurately', () => {
   assert.equal(isVbCableDevice(''), false);
 });
 
-test('pickPreferredVbCableId prefers direct hardware ID over default/communications alias', () => {
+test('pickPreferredVbCableId prefers standard direct CABLE Input over 16ch and aliases', () => {
   const outputs = [
-    { deviceId: 'default', label: 'Default - Speakers' },
+    { deviceId: 'default', label: 'Default - Realtek Digital Output' },
     { deviceId: 'communications', label: 'Communications - CABLE Input (VB-Audio Virtual Cable)' },
+    { deviceId: 'hw-16ch', label: 'CABLE In 16ch (VB-Audio Virtual Cable)' },
     { deviceId: 'real-hw-123', label: 'CABLE Input (VB-Audio Virtual Cable)' }
   ];
   assert.equal(pickPreferredVbCableId(outputs), 'real-hw-123');

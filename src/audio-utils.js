@@ -128,20 +128,24 @@ export function isVbCableDevice(label) {
 }
 
 /**
- * Picks the best VB-Cable output deviceId, preferring the direct hardware ID
- * over Windows virtual aliases ("default" or "communications").
+ * Picks the best VB-Cable output deviceId, preferring the direct standard
+ * "CABLE Input" hardware ID over "16ch" or Windows virtual aliases.
  * @param {Array<{ deviceId: string, label: string }>} outputs
  * @returns {string}
  */
 export function pickPreferredVbCableId(outputs) {
   if (!Array.isArray(outputs)) return '';
-  const direct = outputs.find(
+  const nonAlias = outputs.filter(
     (d) =>
       isVbCableDevice(d.label) &&
       d.deviceId !== 'default' &&
-      d.deviceId !== 'communications'
+      d.deviceId !== 'communications' &&
+      !d.label.toLowerCase().startsWith('default -') &&
+      !d.label.toLowerCase().startsWith('communications -')
   );
-  if (direct) return direct.deviceId;
+  const standard = nonAlias.find((d) => !d.label.toLowerCase().includes('16ch'));
+  if (standard) return standard.deviceId;
+  if (nonAlias.length > 0) return nonAlias[0].deviceId;
   const fallback = outputs.find((d) => isVbCableDevice(d.label));
   return fallback ? fallback.deviceId : '';
 }

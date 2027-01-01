@@ -8,11 +8,11 @@ import {
   isVbCableDevice,
   parseRoomIdFromSearch,
   pickPreferredVbCableId
-} from './audio-utils.js';
-import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js';
-import { createMeter } from './meter-ui.js';
-import { createClipRecorder } from './recorder.js';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js';
+} from './audio-utils.js?v=2';
+import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=2';
+import { createMeter } from './meter-ui.js?v=2';
+import { createClipRecorder } from './recorder.js?v=2';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,6 +49,8 @@ const els = {
   modePttRadio: $('mode-ptt'),
   muteBtn: $('mute-btn'),
   pttBtn: $('ptt-btn'),
+  dimScreenBtn: $('dim-screen-btn'),
+  dimOverlay: $('dim-overlay'),
   gateSlider: $('gate-slider'),
   gateValue: $('gate-value'),
   noiseSuppressCheck: $('noise-suppress-check'),
@@ -67,12 +69,23 @@ let pcRoomId = generateRoomId(6);
 let phonePipeline = null;
 let phoneSession = null;
 let phoneMuted = false;
+let phoneWantedActive = false;
+let phoneReconnecting = false;
 let wakeLockSentinel = null;
 
 // --- Status Helpers ---
 function setStatus(el, text, type = 'ready') {
   el.textContent = text;
   el.className = `status-pill status-${type}`;
+}
+
+function setPadLabel(btn, text) {
+  const label = btn.querySelector('.pad-label');
+  if (label) {
+    label.textContent = text;
+  } else {
+    btn.textContent = text;
+  }
 }
 
 // --- View Switching ---
@@ -94,13 +107,13 @@ function renderQrCode(url) {
   if (typeof window.QRCode === 'function') {
     new window.QRCode(els.qrContainer, {
       text: url,
-      width: 176,
-      height: 176,
+      width: 152,
+      height: 152,
       colorDark: '#0f172a',
       colorLight: '#ffffff'
     });
   } else {
-    els.qrContainer.textContent = 'QR library offline — copy link below';
+    els.qrContainer.textContent = 'QR offline — copy link';
   }
 }
 
@@ -125,7 +138,7 @@ async function populateOutputDevices(requestLabels = false) {
   outputs.forEach((dev, index) => {
     const opt = document.createElement('option');
     opt.value = dev.deviceId;
-    opt.textContent = dev.label || `Audio Output ${index + 1} (click Refresh to show name)`;
+    opt.textContent = dev.label || `Audio Output ${index + 1} (click Refresh)`;
     els.outputSelect.appendChild(opt);
   });
 
@@ -140,23 +153,28 @@ async function populateOutputDevices(requestLabels = false) {
 }
 
 async function ensurePcAudioPlaying() {
+  const selectedOpt = els.outputSelect.options[els.outputSelect.selectedIndex];
+  const label = selectedOpt ? selectedOpt.textContent : '';
+  const isVbCable = isVbCableDevice(label);
+
   if (!pcRemoteStream) {
     els.enableAudioBtn.classList.add('hidden');
-    setStatus(els.routingStatus, 'Waiting for phone audio...', 'ready');
+    if (isVbCable) {
+      setStatus(els.routingStatus, 'VB-Cable Ready · CABLE Input', 'connected');
+    } else {
+      setStatus(els.routingStatus, 'VB-Cable not detected · Click Refresh after install', 'connecting');
+    }
     return;
   }
-
-  const selectedOpt = els.outputSelect.options[els.outputSelect.selectedIndex];
-  const label = selectedOpt ? selectedOpt.textContent : 'selected output';
 
   try {
     els.pcAudioOut.volume = 1;
     await els.pcAudioOut.play();
     els.enableAudioBtn.classList.add('hidden');
     if (els.pcAudioOut.muted) {
-      setStatus(els.routingStatus, 'Output muted — select CABLE Input above', 'connecting');
+      setStatus(els.routingStatus, 'Output muted — select CABLE Input in Advanced', 'connecting');
     } else {
-      setStatus(els.routingStatus, `Routing LIVE → ${label}`, 'connected');
+      setStatus(els.routingStatus, `Routing LIVE → ${isVbCable ? 'CABLE Input' : label}`, 'connected');
     }
   } catch {
     els.enableAudioBtn.classList.remove('hidden');
@@ -179,7 +197,7 @@ async function applyPcOutputRouting() {
       return;
     }
   } else if (typeof els.pcAudioOut.setSinkId !== 'function') {
-    setStatus(els.routingStatus, 'This browser cannot route outputs. Use Chrome or Edge.', 'error');
+    setStatus(els.routingStatus, 'Use Chrome or Edge on Windows for virtual mic routing.', 'error');
     return;
   }
 
@@ -253,8 +271,7 @@ function initPcReceiver() {
         if (pcMonitor) pcMonitor.stop();
         pcMeter.reset();
         els.pcRecordBtn.disabled = true;
-        els.enableAudioBtn.classList.add('hidden');
-        setStatus(els.routingStatus, 'Waiting for phone audio...', 'ready');
+        ensurePcAudioPlaying().catch(() => {});
       }
     });
   } catch (err) {
@@ -301,6 +318,23 @@ function syncPhoneControls() {
   }
 }
 
+function updateMutePadVisual() {
+  if (!phonePipeline) {
+    els.muteBtn.classList.remove('pad-live', 'pad-muted');
+    setPadLabel(els.muteBtn, 'Mic Off');
+    return;
+  }
+  els.muteBtn.classList.toggle('pad-live', !phoneMuted);
+  els.muteBtn.classList.toggle('pad-muted', phoneMuted);
+  setPadLabel(els.muteBtn, phoneMuted ? 'Muted' : 'Mic Live');
+}
+
+function isPhoneStreamHealthy() {
+  if (!phonePipeline || !phonePipeline.rawStream) return false;
+  const tracks = phonePipeline.rawStream.getAudioTracks();
+  return tracks.length > 0 && tracks.every((t) => t.readyState === 'live');
+}
+
 async function startPhoneMic() {
   const roomId = els.phoneRoomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (roomId.length < 4) {
@@ -308,7 +342,18 @@ async function startPhoneMic() {
     return;
   }
 
+  // Clean up any stale session before starting fresh
+  if (phoneSession) {
+    phoneSession.destroy();
+    phoneSession = null;
+  }
+  if (phonePipeline) {
+    phonePipeline.stop();
+    phonePipeline = null;
+  }
+
   try {
+    phoneWantedActive = true;
     setStatus(els.phoneStatus, 'Opening phone microphone...', 'connecting');
     const gateThreshold = Number(els.gateSlider.value) / 100;
     phoneMeter.setGateMarker(gateThreshold);
@@ -321,11 +366,11 @@ async function startPhoneMic() {
     });
 
     phoneMuted = false;
-    els.muteBtn.textContent = 'Mute Mic';
-    els.muteBtn.classList.remove('btn-danger');
     els.muteBtn.disabled = false;
     els.pttBtn.disabled = false;
+    els.dimScreenBtn.disabled = false;
     els.phoneRecordBtn.disabled = false;
+    updateMutePadVisual();
 
     await requestWakeLock();
 
@@ -344,6 +389,8 @@ async function startPhoneMic() {
 }
 
 function stopPhoneMic() {
+  phoneWantedActive = false;
+  els.dimOverlay.classList.add('hidden');
   if (phoneSession) {
     phoneSession.destroy();
     phoneSession = null;
@@ -358,9 +405,26 @@ function stopPhoneMic() {
   els.phoneStartBtn.classList.remove('btn-danger');
   els.muteBtn.disabled = true;
   els.pttBtn.disabled = true;
+  els.dimScreenBtn.disabled = true;
   els.phoneRecordBtn.disabled = true;
+  updateMutePadVisual();
   setStatus(els.phoneStatus, 'Mic stopped. Tap Start Mic to connect.', 'ready');
 }
+
+// Auto-reconnect & re-acquire Wake Lock when returning to Android Chrome
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !phoneWantedActive) return;
+  await requestWakeLock();
+  if (!isPhoneStreamHealthy() && !phoneReconnecting) {
+    phoneReconnecting = true;
+    setStatus(els.phoneStatus, 'Reconnecting mic...', 'connecting');
+    try {
+      await startPhoneMic();
+    } finally {
+      phoneReconnecting = false;
+    }
+  }
+});
 
 const phoneRecorder = createClipRecorder({
   maxDurationMs: 8000,
@@ -383,7 +447,7 @@ els.copyUrlBtn.addEventListener('click', async () => {
     await navigator.clipboard.writeText(els.pairUrlInput.value);
     els.copyUrlBtn.textContent = 'Copied!';
     setTimeout(() => {
-      els.copyUrlBtn.textContent = 'Copy Link';
+      els.copyUrlBtn.textContent = 'Copy';
     }, 1500);
   } catch {
     els.pairUrlInput.select();
@@ -423,8 +487,7 @@ els.muteBtn.addEventListener('click', () => {
   if (!phonePipeline) return;
   phoneMuted = !phoneMuted;
   phonePipeline.setMuted(phoneMuted);
-  els.muteBtn.textContent = phoneMuted ? 'Unmute Mic (Muted)' : 'Mute Mic';
-  els.muteBtn.classList.toggle('btn-danger', phoneMuted);
+  updateMutePadVisual();
 });
 
 // Push-to-Talk touch + pointer support
@@ -432,7 +495,7 @@ const setPtt = (pressed) => {
   if (!phonePipeline) return;
   phonePipeline.setPttPressed(pressed);
   els.pttBtn.classList.toggle('ptt-active', pressed);
-  els.pttBtn.textContent = pressed ? 'TALKING... (Release to Mute)' : 'HOLD TO TALK';
+  setPadLabel(els.pttBtn, pressed ? 'Talking...' : 'Hold to Talk');
 };
 
 els.pttBtn.addEventListener('pointerdown', (e) => {
@@ -441,6 +504,16 @@ els.pttBtn.addEventListener('pointerdown', (e) => {
 });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((evt) => {
   els.pttBtn.addEventListener(evt, () => setPtt(false));
+});
+
+// OLED Dim Screen Mode
+els.dimScreenBtn.addEventListener('click', () => {
+  els.dimOverlay.classList.remove('hidden');
+  requestWakeLock();
+});
+
+els.dimOverlay.addEventListener('click', () => {
+  els.dimOverlay.classList.add('hidden');
 });
 
 els.gateSlider.addEventListener('input', () => {
@@ -471,3 +544,4 @@ if (incomingRoom) {
 }
 phoneMeter.setGateMarker(Number(els.gateSlider.value) / 100);
 syncPhoneControls();
+updateMutePadVisual();
