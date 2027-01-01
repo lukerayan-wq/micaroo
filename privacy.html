@@ -29,7 +29,7 @@
     <div class="guide-card" style="gap: 14px;">
       <h3>Short version</h3>
       <p style="margin: 0; color: var(--slate);">
-        We do not receive, record, or store your voice. Your audio streams directly from your phone to your PC over your local Wi-Fi (STUN and TURN relay servers are disabled). The optional 8-second test clip stays in your browser tab and is removed when you close or refresh the tab.
+        We do not receive, record, or store your voice. Your audio streams directly from your phone to your PC (TURN relay servers are turned off). The optional 8-second test clip stays in your browser tab and is removed when you close or refresh the tab.
       </p>
 
       <h3 style="margin-top: 12px;">What third-party services can see</h3>
@@ -47,6 +47,11 @@
               <td>PeerJS signalling server (<code>0.peerjs.com</code>)</td>
               <td>IP addresses, temporary room code, connection details, and time</td>
               <td>No in normal use. A compromised server could attempt a man-in-the-middle attack.</td>
+            </tr>
+            <tr>
+              <td>Google STUN server (<code>stun.l.google.com</code>)</td>
+              <td>IP address only (helps your phone and PC find each other)</td>
+              <td>No (never relays audio)</td>
             </tr>
             <tr>
               <td>GitHub Pages (hosting)</td>

@@ -181,6 +181,139 @@ a {
   color: var(--text-muted);
 }
 
+/* Round 2: Guided 3-step PC cards */
+.step-card.step-locked {
+  background: var(--neutral-bg);
+  border-color: var(--card-border);
+  padding: 14px 20px;
+}
+
+.step-locked-title {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--slate);
+}
+
+.step-card.step-done {
+  border-color: var(--live-green);
+  padding: 0;
+}
+
+.step-card.step-done .step-body {
+  padding: 0 20px 20px;
+}
+
+.step-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--live-green-bg);
+  color: var(--live-green);
+  border: none;
+  border-radius: 13px;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.step-card.step-done.step-expanded .step-summary {
+  border-radius: 13px 13px 0 0;
+  margin-bottom: 14px;
+}
+
+.step-summary.step-summary-neutral {
+  background: var(--neutral-bg);
+  color: var(--navy);
+}
+
+.step-summary.step-summary-neutral .step-tick {
+  display: none;
+}
+
+.step-tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--live-green);
+  color: var(--white);
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.step-edit {
+  margin-left: auto;
+  font-size: 0.84rem;
+  text-decoration: underline;
+}
+
+.step1-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 6px 2px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--slate);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--navy);
+}
+
+.licence-note {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  color: var(--slate);
+  line-height: 1.45;
+}
+
+.final-step-title {
+  font-size: 1.45rem !important;
+  margin: 4px 0 10px !important;
+  color: var(--navy);
+}
+
+.final-step-copy {
+  margin: 0 0 10px;
+  font-size: 1.12rem;
+  line-height: 1.5;
+  color: var(--navy);
+}
+
+.final-step-keep {
+  margin: 0 0 16px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--live-green);
+}
+
+.live-meter-wrap {
+  margin-bottom: 10px;
+}
+
+.meter-caption {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--slate);
+}
+
 /* Pairing Card */
 .pair-card {
   display: flex;

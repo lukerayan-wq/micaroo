@@ -37,7 +37,7 @@ Turn your phone into a PC mic. No phone app to install.
 
 ## Your privacy
 
-We do not record your voice. The audio goes from your phone to your PC on your own Wi-Fi. Read the [privacy policy](https://lukerayan-wq.github.io/micaroo/privacy.html).
+We do not record your voice. Your voice goes straight from your phone to your PC. It does not pass through a relay server. To connect, your browser shares its IP address with PeerJS and Google. Read the [privacy policy](https://lukerayan-wq.github.io/micaroo/privacy.html).
 
 <details>
 <summary><b>Full setup steps</b></summary>
@@ -53,7 +53,7 @@ We do not record your voice. The audio goes from your phone to your PC on your o
 ### Each time
 
 1. Open [Micaroo](https://lukerayan-wq.github.io/micaroo/app.html) on your PC in Chrome or Edge.
-2. Click **Check for VB-Cable** and choose **Allow while visiting the site**.
+2. Click **Check for VB-CABLE** and choose **Allow while visiting the site**.
 3. Scan the QR code with your phone. Tap **Start Mic**.
 4. In your call app, choose **CABLE Output** as your microphone.
 

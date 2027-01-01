@@ -1,9 +1,12 @@
 /**
  * Thin WebRTC pairing layer powered by PeerJS.
  * PC creates a room peer; Android connects and sends its processed audio stream.
+ * Uses STUN only (no TURN relays) so audio flows directly between devices.
  */
 
-const LAN_ONLY = { iceServers: [] };
+const DIRECT_ONLY = {
+  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+};
 
 const PEER_PREFIX = 'micaroo-room-';
 
@@ -16,16 +19,16 @@ function getPeerConstructor() {
 
 /**
  * Starts the PC receiver session.
- * @param {{ roomId: string, onStatus: (msg: string, type?: string) => void, onStream: (stream: MediaStream) => void, onDisconnect: () => void }} opts
+ * @param {{ roomId: string, onStatus: (msg: string, type?: string) => void, onStream: (stream: MediaStream) => void, onConnected?: () => void, onDisconnect: () => void }} opts
  */
-export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect }) {
+export function createReceiverSession({ roomId, onReady = () => {}, onStatus, onStream, onConnected = () => {}, onDisconnect }) {
   const Peer = getPeerConstructor();
   const peerId = `${PEER_PREFIX}${roomId}`;
-  const peer = new Peer(peerId, { debug: 1, config: LAN_ONLY });
+  const peer = new Peer(peerId, { debug: 1, config: DIRECT_ONLY });
   let activeCall = null;
 
   peer.on('open', () => {
-    onStatus('Waiting for phone to scan QR code...', 'ready');
+    onReady();
   });
 
   peer.on('call', (call) => {
@@ -42,13 +45,21 @@ export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect
       const state = call.peerConnection?.connectionState;
       if (call !== activeCall) return;
       if (state === 'disconnected') onStatus('Phone connection is weak...', 'connecting');
-      if (state === 'connected') onStatus('Phone connected — receiving live audio', 'connected');
+      if (state === 'connected') {
+        onStatus('Phone connected — receiving live audio', 'connected');
+        onConnected();
+      }
       if (state === 'failed') call.close();
     });
 
     call.on('stream', (remoteStream) => {
-      onStatus('Phone connected — receiving live audio', 'connected');
       onStream(remoteStream);
+      if (call.peerConnection?.connectionState === 'connected') {
+        onStatus('Phone connected — receiving live audio', 'connected');
+        onConnected();
+      } else {
+        onStatus('Phone connecting...', 'connecting');
+      }
     });
 
     call.on('close', () => {
@@ -93,7 +104,7 @@ export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect
 export function createSenderSession({ roomId, stream, onStatus }) {
   const Peer = getPeerConstructor();
   const targetPeerId = `${PEER_PREFIX}${roomId}`;
-  const peer = new Peer({ debug: 1, config: LAN_ONLY });
+  const peer = new Peer({ debug: 1, config: DIRECT_ONLY });
   let activeCall = null;
 
   peer.on('open', () => {

@@ -14,7 +14,7 @@ import {
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=3';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,22 +29,38 @@ const els = {
   pcView: $('pc-view'),
   phoneView: $('phone-view'),
 
-  // PC elements
+  // PC Step 1 (Check your PC)
   pcStatus: $('pc-status'),
-  pairCard: $('pair-card'),
-  pairedNotice: $('paired-notice'),
-  qrContainer: $('qr-container'),
-  pairUrlInput: $('pair-url-input'),
-  copyUrlBtn: $('copy-url-btn'),
-  outputSelect: $('output-select'),
+  step1Card: $('step1-card'),
+  step1Summary: $('step1-summary'),
+  step1SummaryText: $('step1-summary-text'),
+  step1Body: $('step1-body'),
   refreshOutputsBtn: $('refresh-outputs-btn'),
+  skipStep1Btn: $('skip-step1-btn'),
+  outputSelect: $('output-select'),
   routingStatus: $('routing-status'),
   enableAudioBtn: $('enable-audio-btn'),
   testBeepBtn: $('test-beep-btn'),
   echoOverride: $('echo-override'),
   echoWarning: $('echo-warning'),
-  pcMeter: $('pc-meter'),
   pcAudioOut: $('pc-audio-out'),
+
+  // PC Step 2 (Connect your phone)
+  step2Card: $('step2-card'),
+  step2Locked: $('step2-locked'),
+  step2Summary: $('step2-summary'),
+  step2Body: $('step2-body'),
+  pairCard: $('pair-card'),
+  pairedNotice: $('paired-notice'),
+  qrContainer: $('qr-container'),
+  pairUrlInput: $('pair-url-input'),
+  copyUrlBtn: $('copy-url-btn'),
+
+  // PC Step 3 (Choose the mic)
+  step3Card: $('step3-card'),
+  step3Locked: $('step3-locked'),
+  step3Body: $('step3-body'),
+  pcMeter: $('pc-meter'),
   pcRecordBtn: $('pc-record-btn'),
   pcPlayback: $('pc-playback'),
 
@@ -72,6 +88,16 @@ let pcSession = null;
 let pcMonitor = null;
 let pcRemoteStream = null;
 let pcRoomId = generateRoomId(16);
+
+// Round 2 PC step state
+let vbCableReady = false;
+let vbCheckClicked = false;
+let step1Skipped = false;
+let phoneLive = false;
+let pcPeerReady = false;
+let pcCallActive = false;
+let step1Expanded = false;
+let step2Expanded = false;
 
 let phoneRoomId = null;
 let phonePipeline = null;
@@ -107,6 +133,79 @@ function formatMicError(err) {
   return `Mic error: ${err?.message || 'Could not open microphone.'}`;
 }
 
+// --- Round 2 Guided PC Steps ---
+function renderPcSteps() {
+  const step1Complete = vbCableReady;
+  const step2Unlocked = vbCableReady || step1Skipped || phoneLive;
+
+  // Step 1: Check your PC
+  els.step1Card.classList.toggle('step-done', step1Complete);
+  els.step1Card.classList.toggle('step-active', !step1Complete && !step1Skipped);
+  els.step1Card.classList.toggle('step-locked', !step1Complete && step1Skipped && !step1Expanded);
+  els.step1Card.classList.toggle('step-expanded', (step1Complete || step1Skipped) && step1Expanded);
+
+  if (step1Complete) {
+    els.step1SummaryText.textContent = 'VB-CABLE is ready';
+    els.step1Summary.classList.remove('hidden', 'step-summary-neutral');
+    els.step1Summary.setAttribute('aria-expanded', String(step1Expanded));
+    els.step1Summary.querySelector('.step-edit').textContent = step1Expanded ? 'Hide' : 'Show';
+    els.step1Body.classList.toggle('hidden', !step1Expanded);
+  } else if (step1Skipped) {
+    els.step1SummaryText.textContent = 'Step 1 · Check for VB-CABLE later';
+    els.step1Summary.classList.remove('hidden');
+    els.step1Summary.classList.add('step-summary-neutral');
+    els.step1Summary.setAttribute('aria-expanded', String(step1Expanded));
+    els.step1Summary.querySelector('.step-edit').textContent = step1Expanded ? 'Hide' : 'Open';
+    els.step1Body.classList.toggle('hidden', !step1Expanded);
+  } else {
+    els.step1Summary.classList.add('hidden');
+    els.step1Body.classList.remove('hidden');
+  }
+
+  // Step 2: Connect your phone
+  els.step2Card.classList.toggle('step-locked', !step2Unlocked);
+  els.step2Card.classList.toggle('step-done', phoneLive);
+  els.step2Card.classList.toggle('step-active', step2Unlocked && !phoneLive);
+  els.step2Card.classList.toggle('step-expanded', phoneLive && step2Expanded);
+
+  if (!step2Unlocked) {
+    els.step2Locked.classList.remove('hidden');
+    els.step2Summary.classList.add('hidden');
+    els.step2Body.classList.add('hidden');
+  } else if (phoneLive) {
+    els.step2Locked.classList.add('hidden');
+    els.step2Summary.classList.remove('hidden');
+    els.step2Summary.setAttribute('aria-expanded', String(step2Expanded));
+    els.step2Summary.querySelector('.step-edit').textContent = step2Expanded ? 'Hide' : 'Show';
+    els.step2Body.classList.toggle('hidden', !step2Expanded);
+    els.pairCard.classList.add('hidden');
+    els.pairedNotice.classList.remove('hidden');
+  } else {
+    els.step2Locked.classList.add('hidden');
+    els.step2Summary.classList.add('hidden');
+    els.step2Body.classList.remove('hidden');
+    els.pairCard.classList.remove('hidden');
+    els.pairedNotice.classList.add('hidden');
+  }
+
+  // Step 3: Choose the mic in your call app
+  els.step3Card.classList.toggle('step-locked', !phoneLive);
+  els.step3Card.classList.toggle('step-active', phoneLive);
+  els.step3Locked.classList.toggle('hidden', phoneLive);
+  els.step3Body.classList.toggle('hidden', !phoneLive);
+
+  // Sync top status bar when no active call/error is being shown
+  if (!phoneLive && !pcCallActive) {
+    if (!step2Unlocked) {
+      setStatus(els.pcStatus, 'Start with Step 1.', 'ready');
+    } else if (pcPeerReady) {
+      setStatus(els.pcStatus, 'Waiting for your phone to scan the code.', 'ready');
+    } else {
+      setStatus(els.pcStatus, 'Starting receiver...', 'ready');
+    }
+  }
+}
+
 // --- View Switching ---
 function showView(view) {
   const isPhone = view === 'phone';
@@ -132,7 +231,7 @@ function renderQrCode(url) {
       text: url,
       width: 152,
       height: 152,
-      colorDark: '#0f172a',
+      colorDark: '#14213D',
       colorLight: '#ffffff'
     });
   } else {
@@ -143,6 +242,9 @@ function renderQrCode(url) {
 async function populateOutputDevices(requestLabels = false) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
     return;
+  }
+  if (requestLabels) {
+    vbCheckClicked = true;
   }
   let permissionBlocked = false;
   if (requestLabels && navigator.mediaDevices.getUserMedia) {
@@ -164,7 +266,7 @@ async function populateOutputDevices(requestLabels = false) {
   outputs.forEach((dev, index) => {
     const opt = document.createElement('option');
     opt.value = dev.deviceId;
-    opt.textContent = dev.label || `Audio Output ${index + 1} (click Check for VB-Cable)`;
+    opt.textContent = dev.label || `Audio Output ${index + 1} (click Check for VB-CABLE)`;
     els.outputSelect.appendChild(opt);
   });
 
@@ -180,7 +282,7 @@ async function populateOutputDevices(requestLabels = false) {
   if (permissionBlocked) {
     setStatus(
       els.routingStatus,
-      'Chrome blocked device names. Click the icon beside the address bar, allow Microphone, then click Check for VB-Cable again.',
+      'Chrome blocked device names. Click the icon beside the address bar, allow Microphone, then click Check for VB-CABLE again.',
       'error'
     );
   }
@@ -194,9 +296,11 @@ async function ensurePcAudioPlaying() {
   if (!pcRemoteStream) {
     els.enableAudioBtn.classList.add('hidden');
     if (isVbCable) {
-      setStatus(els.routingStatus, 'VB-Cable Ready · CABLE Input', 'connected');
+      setStatus(els.routingStatus, 'VB-CABLE is ready', 'connected');
+    } else if (vbCheckClicked) {
+      setStatus(els.routingStatus, 'VB-CABLE was not found on this PC', 'error');
     } else {
-      setStatus(els.routingStatus, 'VB-Cable not detected yet · Click Check for VB-Cable', 'ready');
+      setStatus(els.routingStatus, 'Click Check for VB-CABLE to detect your virtual cable.', 'ready');
     }
     return;
   }
@@ -222,23 +326,32 @@ async function applyPcOutputRouting() {
   const isVbCable = isVbCableDevice(label);
   const allowSpeakers = els.echoOverride.checked;
 
+  vbCableReady = isVbCable;
+  if (vbCableReady) {
+    step1Expanded = false;
+  }
+
   if (typeof els.pcAudioOut.setSinkId === 'function' && els.outputSelect.value) {
     try {
       await els.pcAudioOut.setSinkId(els.outputSelect.value);
     } catch (err) {
       setStatus(els.routingStatus, `Output switch failed: ${err.message}`, 'error');
+      renderPcSteps();
       return;
     }
   } else if (typeof els.pcAudioOut.setSinkId !== 'function') {
     setStatus(els.routingStatus, 'Use Chrome or Edge on Windows for virtual mic routing.', 'error');
+    renderPcSteps();
     return;
   }
 
   const shouldMute = !isVbCable && !allowSpeakers;
   els.pcAudioOut.muted = shouldMute;
-  els.echoWarning.classList.toggle('hidden', !shouldMute);
+  // Round 2.5: show "Output muted..." only after the user clicked Check for VB-CABLE and it was not found
+  els.echoWarning.classList.toggle('hidden', !(shouldMute && vbCheckClicked));
 
   await ensurePcAudioPlaying();
+  renderPcSteps();
 }
 
 async function sendTestBeepToOutput() {
@@ -275,26 +388,28 @@ async function sendTestBeepToOutput() {
   }, 900);
 }
 
-function setQrVisibility(paired) {
-  els.pairCard.classList.toggle('hidden', paired);
-  els.pairedNotice.classList.toggle('hidden', !paired);
-}
-
 function initPcReceiver() {
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   const pairUrl = buildRoomUrl(baseUrl, pcRoomId);
   els.pairUrlInput.value = pairUrl;
   renderQrCode(pairUrl);
+  renderPcSteps();
 
-  populateOutputDevices().catch(() => {});
+  populateOutputDevices(false).catch(() => {});
 
   try {
     pcSession = createReceiverSession({
       roomId: pcRoomId,
-      onStatus: (msg, type) => setStatus(els.pcStatus, msg, type),
+      onReady: () => {
+        pcPeerReady = true;
+        renderPcSteps();
+      },
+      onStatus: (msg, type) => {
+        pcCallActive = type !== 'ready';
+        setStatus(els.pcStatus, msg, type);
+      },
       onStream: async (remoteStream) => {
         pcRemoteStream = remoteStream;
-        setQrVisibility(true);
         els.pcAudioOut.srcObject = remoteStream;
         await applyPcOutputRouting();
 
@@ -302,17 +417,27 @@ function initPcReceiver() {
         pcMonitor = createStreamMonitor(remoteStream, (lvl) => pcMeter.update(lvl));
         els.pcRecordBtn.disabled = false;
       },
+      onConnected: () => {
+        phoneLive = true;
+        pcCallActive = true;
+        step2Expanded = false;
+        renderPcSteps();
+      },
       onDisconnect: () => {
         pcRemoteStream = null;
-        setQrVisibility(false);
+        phoneLive = false;
+        pcCallActive = false;
+        step2Expanded = false;
         els.pcAudioOut.srcObject = null;
         if (pcMonitor) pcMonitor.stop();
         pcMeter.reset();
         els.pcRecordBtn.disabled = true;
         ensurePcAudioPlaying().catch(() => {});
+        renderPcSteps();
       }
     });
   } catch (err) {
+    pcCallActive = true;
     setStatus(els.pcStatus, err.message, 'error');
   }
 }
@@ -457,7 +582,6 @@ function stopPhoneMic() {
   setStatus(els.phoneStatus, 'Mic stopped. Tap Start Mic to connect.', 'ready');
 }
 
-// Auto-reconnect & re-acquire Wake Lock when returning to Android Chrome
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !phoneWantedActive) return;
   await requestWakeLock();
@@ -487,6 +611,22 @@ const phoneRecorder = createClipRecorder({
 // --- Event Wiring ---
 els.modePcBtn.addEventListener('click', () => showView('pc'));
 els.modePhoneBtn.addEventListener('click', () => showView('phone'));
+
+els.step1Summary.addEventListener('click', () => {
+  step1Expanded = !step1Expanded;
+  renderPcSteps();
+});
+
+els.step2Summary.addEventListener('click', () => {
+  step2Expanded = !step2Expanded;
+  renderPcSteps();
+});
+
+els.skipStep1Btn.addEventListener('click', () => {
+  step1Skipped = true;
+  step1Expanded = false;
+  renderPcSteps();
+});
 
 els.copyUrlBtn.addEventListener('click', async () => {
   try {
@@ -536,7 +676,6 @@ els.muteBtn.addEventListener('click', () => {
   updateMutePadVisual();
 });
 
-// Push-to-Talk touch + pointer support
 const setPtt = (pressed) => {
   if (!phonePipeline) return;
   phonePipeline.setPttPressed(pressed);
@@ -552,7 +691,6 @@ els.pttBtn.addEventListener('pointerdown', (e) => {
   els.pttBtn.addEventListener(evt, () => setPtt(false));
 });
 
-// OLED Dim Screen Mode
 els.dimScreenBtn.addEventListener('click', () => {
   els.dimOverlay.classList.remove('hidden');
   requestWakeLock();
@@ -586,7 +724,6 @@ if (incomingRoom) {
   phoneRoomId = incomingRoom;
   showView('phone');
 } else if (isPhoneDevice(navigator)) {
-  // Round 1.5: A phone with no room code never sees a QR code.
   els.pcView.classList.add('hidden');
   els.phoneView.classList.add('hidden');
   if (els.modeTabs) els.modeTabs.classList.add('hidden');
