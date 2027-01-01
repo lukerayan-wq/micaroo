@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Micaroo — Your mic is already in your pocket</title>
   <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
   <script src="./vendor/peerjs.min.js" defer></script>
   <script src="./vendor/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=10"></script>
+  <script type="module" src="./src/app.js?v=12"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -181,13 +181,9 @@
       </footer>
     </section>
 
-    <!-- ANDROID PHONE SENDER VIEW -->
+    <!-- ANDROID PHONE SENDER VIEW (Round 3) -->
     <section id="phone-view" class="panel hidden">
-      <div id="phone-status" class="status-pill status-ready" role="status">Ready. Tap Start Mic to connect.</div>
-
-      <div class="card">
-        <button id="phone-start-btn" class="btn btn-primary btn-full" style="margin-top: 0;" type="button">Start Mic</button>
-      </div>
+      <div id="phone-status" class="status-pill status-ready" role="status">Your PC is ready to connect.</div>
 
       <div class="card mic-stage">
         <div class="segmented-control" role="radiogroup" aria-label="Microphone mode">
@@ -202,30 +198,38 @@
         </div>
 
         <div class="pad-wrap">
-          <button id="mute-btn" class="studio-pad" type="button" disabled>
+          <button id="mute-btn" class="studio-pad pad-ready" type="button">
             <img src="./micaroo-symbol.svg" alt="" class="pad-icon" aria-hidden="true" />
-            <span class="pad-label">Mic Off</span>
+            <span class="pad-label">Tap to start</span>
           </button>
-          <button id="ptt-btn" class="studio-pad studio-pad-ptt hidden" type="button" disabled>
+          <button id="ptt-btn" class="studio-pad pad-ready studio-pad-ptt hidden" type="button">
             <img src="./micaroo-symbol.svg" alt="" class="pad-icon" aria-hidden="true" />
-            <span class="pad-label">HOLD TO TALK</span>
+            <span class="pad-label">Tap to start</span>
           </button>
         </div>
+
+        <p id="phone-subtext" class="phone-subtext">Your PC is ready to connect.</p>
+        <p id="phone-live-tip" class="phone-live-tip hidden">
+          Keep this page open. Do not lock your phone. On Android, use split screen if you need another app.
+        </p>
+
+        <button id="phone-stop-btn" class="btn btn-danger btn-full hidden" type="button">Stop</button>
+        <button id="phone-retry-btn" class="btn btn-primary btn-full hidden" type="button">Try again</button>
 
         <div id="phone-meter" aria-label="Microphone voice level"></div>
 
         <button id="dim-screen-btn" class="btn btn-ghost btn-full" type="button" disabled>
-          Dim Screen (Save Battery)
+          Darken screen, keep mic on
         </button>
       </div>
 
-      <details class="card advanced-drawer" open>
+      <details class="card advanced-drawer">
         <summary>Audio Filters &amp; Local Test</summary>
         <div class="drawer-body">
           <label class="slider-label" for="gate-slider">
-            Noise Gate (blocks quiet speaker sound): <strong id="gate-value">8%</strong>
+            Noise Gate (blocks quiet speaker sound): <strong id="gate-value">Off</strong>
           </label>
-          <input id="gate-slider" type="range" min="0" max="40" value="8" />
+          <input id="gate-slider" type="range" min="0" max="40" value="0" />
 
           <label class="check-row">
             <input id="noise-suppress-check" type="checkbox" checked />

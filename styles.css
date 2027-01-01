@@ -43,12 +43,17 @@
 body.phone-mode {
   color-scheme: dark;
   --page-bg: var(--navy);
-  --card-bg: var(--navy-card);
-  --card-border: rgba(255, 255, 255, 0.14);
+  --card-bg: rgba(255, 255, 255, 0.045);
+  --card-border: rgba(255, 255, 255, 0.11);
   --text-main: var(--white);
   --text-muted: #CBD5E1;
   --input-bg: var(--navy-deep);
   --meter-bg: var(--navy-deep);
+  background: radial-gradient(circle at 50% 0%, #1F345F 0%, #14213D 52%, #0C1528 100%);
+}
+
+body.phone-mode .card {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
 * {
@@ -114,8 +119,15 @@ a {
   padding: 5px 11px;
 }
 
-.guide-chip:hover {
-  color: var(--text-main);
+@media (hover: hover) {
+  .guide-chip:hover {
+    color: var(--text-main);
+  }
+}
+
+body.phone-mode .guide-chip,
+body.phone-mode .mode-tabs {
+  display: none;
 }
 
 .mode-tabs {
@@ -273,8 +285,10 @@ a {
   cursor: pointer;
 }
 
-.link-btn:hover {
-  color: var(--navy);
+@media (hover: hover) {
+  .link-btn:hover {
+    color: var(--navy);
+  }
 }
 
 .licence-note {
@@ -505,8 +519,14 @@ summary:focus-visible {
   color: var(--navy);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--orange-hover);
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--orange-hover);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
 }
 
 .btn-secondary {
@@ -614,8 +634,9 @@ body.phone-mode .btn-secondary {
 }
 
 .seg-opt input:checked + span {
-  background: var(--orange);
-  color: var(--navy);
+  background: #2B3D63;
+  color: var(--white);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .seg-opt input:focus-visible + span {
@@ -626,66 +647,101 @@ body.phone-mode .btn-secondary {
 .pad-wrap {
   display: flex;
   justify-content: center;
-  margin: 6px 0 16px;
+  margin: 14px 0 18px;
 }
 
 .studio-pad {
-  width: 176px;
-  height: 176px;
+  width: 190px;
+  height: 190px;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.25);
-  background: var(--navy-deep);
+  border: 3px solid #64748B;
+  background: #334155;
   color: var(--white);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 14px;
   cursor: pointer;
   touch-action: none;
   user-select: none;
-  transition: transform 120ms ease, border-color 180ms ease, background 180ms ease;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  transition: transform 120ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
 .studio-pad:disabled {
-  opacity: 0.4;
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
 .studio-pad .pad-icon {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   display: block;
 }
 
 .studio-pad .pad-label {
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  line-height: 1.25;
+  text-align: center;
+  padding: 0 6px;
+}
+
+.studio-pad.pad-ready {
+  border-color: #FF9447;
+  background: linear-gradient(180deg, #FF852E 0%, #FF7A1A 100%);
+  color: var(--navy);
+  box-shadow: 0 0 0 10px rgba(255, 122, 26, 0.14), 0 16px 34px rgba(0, 0, 0, 0.38);
 }
 
 .studio-pad.pad-live {
-  border-color: var(--live-green);
-  background: var(--live-green);
+  border-color: #16A34A;
+  background: linear-gradient(180deg, #0E8F58 0%, #0B7A4B 100%);
   color: var(--white);
+  box-shadow: 0 0 0 10px rgba(11, 122, 75, 0.24), 0 16px 34px rgba(0, 0, 0, 0.38);
 }
 
 .studio-pad.pad-muted {
-  border-color: var(--problem-red);
-  background: var(--problem-red);
+  border-color: #EF4444;
+  background: linear-gradient(180deg, #D92E23 0%, #C2261C 100%);
   color: var(--white);
+  box-shadow: 0 0 0 10px rgba(194, 38, 28, 0.22), 0 16px 34px rgba(0, 0, 0, 0.38);
 }
 
-.studio-pad-ptt {
-  border-color: var(--orange);
+.studio-pad.pad-ptt {
+  border-color: var(--live-green);
+  background: var(--navy-deep);
+  color: var(--white);
+  box-shadow: 0 0 0 8px rgba(11, 122, 75, 0.14), 0 14px 30px rgba(0, 0, 0, 0.35);
 }
 
 .studio-pad-ptt.ptt-active {
   transform: scale(0.96);
-  border-color: var(--live-green);
+  border-color: #16A34A;
   background: var(--live-green);
   color: var(--white);
+  box-shadow: 0 0 0 12px rgba(11, 122, 75, 0.28), 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.phone-subtext {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 0.95rem;
+  color: #CBD5E1;
+}
+
+.phone-live-tip {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--navy-deep);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-align: center;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #E2E8F0;
 }
 
 /* Collapsible Drawer */

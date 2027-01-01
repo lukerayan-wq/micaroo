@@ -16,11 +16,11 @@ import {
   formatConnectionFailure,
   getPhonePadState,
   shouldReconnectOnVisible
-} from './connection-state.js?v=2';
+} from './connection-state.js?v=3';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=8';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 
@@ -76,7 +76,10 @@ const els = {
 
   // Phone elements
   phoneStatus: $('phone-status'),
-  phoneStartBtn: $('phone-start-btn'),
+  phoneSubtext: $('phone-subtext'),
+  phoneLiveTip: $('phone-live-tip'),
+  phoneStopBtn: $('phone-stop-btn'),
+  phoneRetryBtn: $('phone-retry-btn'),
   phoneMeter: $('phone-meter'),
   modeOpenRadio: $('mode-open'),
   modePttRadio: $('mode-ptt'),
@@ -528,23 +531,53 @@ function syncPhoneControls() {
   if (phonePipeline) {
     phonePipeline.setMode(isPtt ? 'ptt' : 'open');
   }
+  updateMutePadVisual();
 }
 
 function updateMutePadVisual() {
   const mode = els.modePttRadio.checked ? 'ptt' : 'open';
+  const hasRoom = Boolean(phoneRoomId && phoneRoomId.length >= 4);
   const pad = getPhonePadState({
     state: phoneConnectionState,
     mode,
-    muted: phoneMuted
+    muted: phoneMuted,
+    hasRoom
   });
 
-  els.muteBtn.classList.toggle('pad-live', pad.tone === 'live');
-  els.muteBtn.classList.toggle('pad-muted', pad.tone === 'muted');
-  els.muteBtn.disabled = !pad.interactive;
-  els.pttBtn.disabled = !pad.interactive;
-  setPadLabel(els.muteBtn, pad.label);
-  if (mode === 'ptt') {
-    setPadLabel(els.pttBtn, pad.interactive ? 'Hold to Talk' : pad.label);
+  [els.muteBtn, els.pttBtn].forEach((btn) => {
+    btn.classList.toggle('pad-ready', pad.tone === 'ready');
+    btn.classList.toggle('pad-live', pad.tone === 'live');
+    btn.classList.toggle('pad-muted', pad.tone === 'muted');
+    btn.classList.toggle('pad-ptt', pad.tone === 'ptt');
+    btn.disabled = !pad.interactive;
+    setPadLabel(btn, pad.label);
+  });
+
+  const isLive = phoneConnectionState === 'connected';
+  const isActive = isLive || phoneConnectionState === 'connecting' || phoneConnectionState === 'weak';
+  const isFailed = phoneConnectionState === 'failed';
+  const isIdle = phoneConnectionState === 'idle';
+
+  if (els.phoneStatus) {
+    els.phoneStatus.classList.toggle('hidden', isIdle && hasRoom);
+  }
+  if (els.phoneSubtext) {
+    els.phoneSubtext.textContent = hasRoom
+      ? 'Your PC is ready to connect.'
+      : 'Scan the QR code on your PC first.';
+    els.phoneSubtext.classList.toggle('hidden', !isIdle);
+  }
+  if (els.phoneLiveTip) {
+    els.phoneLiveTip.classList.toggle('hidden', !isLive);
+  }
+  if (els.phoneStopBtn) {
+    els.phoneStopBtn.classList.toggle('hidden', !isActive);
+  }
+  if (els.phoneRetryBtn) {
+    els.phoneRetryBtn.classList.toggle('hidden', !isFailed);
+  }
+  if (els.dimScreenBtn) {
+    els.dimScreenBtn.classList.toggle('hidden', !isLive);
   }
 }
 
@@ -660,9 +693,6 @@ async function openPhoneMic() {
         setStatus(els.phoneStatus, errMsg, 'error');
       }
     });
-
-    els.phoneStartBtn.textContent = 'Stop Mic';
-    els.phoneStartBtn.classList.add('btn-danger');
   } catch (err) {
     stopPhoneMic({ failed: true });
     setStatus(els.phoneStatus, formatMicError(err), 'error');
@@ -686,13 +716,11 @@ function stopPhoneMic({ failed = false, keepWantedActive = false } = {}) {
   }
   releaseWakeLock();
   phoneMeter.reset();
-  els.phoneStartBtn.textContent = failed ? 'Try again' : 'Start Mic';
-  els.phoneStartBtn.classList.remove('btn-danger');
   els.dimScreenBtn.disabled = true;
   els.phoneRecordBtn.disabled = true;
   updateMutePadVisual();
   if (!failed) {
-    setStatus(els.phoneStatus, 'Mic stopped. Tap Start Mic to connect.', 'ready');
+    setStatus(els.phoneStatus, 'Mic stopped. Tap the circle to start again.', 'ready');
   }
 }
 
@@ -788,37 +816,67 @@ els.pcRecordBtn.addEventListener('click', () => {
   }
 });
 
-els.phoneStartBtn.addEventListener('click', () => {
-  if (phonePipeline) {
-    stopPhoneMic();
-  } else {
-    startPhoneMic();
-  }
-});
+if (els.phoneStopBtn) {
+  els.phoneStopBtn.addEventListener('click', () => stopPhoneMic());
+}
+
+if (els.phoneRetryBtn) {
+  els.phoneRetryBtn.addEventListener('click', () => startPhoneMic());
+}
 
 els.modeOpenRadio.addEventListener('change', syncPhoneControls);
 els.modePttRadio.addEventListener('change', syncPhoneControls);
 
 els.muteBtn.addEventListener('click', () => {
-  if (!phonePipeline) return;
+  if (phoneConnectionState === 'idle') {
+    startPhoneMic();
+    return;
+  }
+  if (!phonePipeline || phoneConnectionState !== 'connected') return;
   phoneMuted = !phoneMuted;
   phonePipeline.setMuted(phoneMuted);
   updateMutePadVisual();
 });
 
 const setPtt = (pressed) => {
-  if (!phonePipeline) return;
+  if (!phonePipeline || phoneConnectionState !== 'connected') return;
   phonePipeline.setPttPressed(pressed);
   els.pttBtn.classList.toggle('ptt-active', pressed);
-  setPadLabel(els.pttBtn, pressed ? 'Talking...' : 'Hold to Talk');
+  setPadLabel(els.pttBtn, pressed ? 'Talking...' : 'Hold to talk');
 };
 
 els.pttBtn.addEventListener('pointerdown', (e) => {
+  if (phoneConnectionState === 'idle') {
+    e.preventDefault();
+    startPhoneMic();
+    return;
+  }
+  if (phoneConnectionState !== 'connected') return;
   e.preventDefault();
   setPtt(true);
 });
-['pointerup', 'pointerleave', 'pointercancel'].forEach((evt) => {
+['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((evt) => {
   els.pttBtn.addEventListener(evt, () => setPtt(false));
+});
+
+// Round 3.5: Push-to-Talk keyboard support (Space and Enter)
+els.pttBtn.addEventListener('keydown', (e) => {
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  if (e.repeat) {
+    e.preventDefault();
+    return;
+  }
+  e.preventDefault();
+  if (phoneConnectionState === 'idle') {
+    startPhoneMic();
+    return;
+  }
+  setPtt(true);
+});
+els.pttBtn.addEventListener('keyup', (e) => {
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  e.preventDefault();
+  setPtt(false);
 });
 
 els.dimScreenBtn.addEventListener('click', () => {
@@ -828,6 +886,13 @@ els.dimScreenBtn.addEventListener('click', () => {
 
 els.dimOverlay.addEventListener('click', () => {
   els.dimOverlay.classList.add('hidden');
+});
+
+els.dimOverlay.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault();
+    els.dimOverlay.classList.add('hidden');
+  }
 });
 
 els.gateSlider.addEventListener('input', () => {
@@ -887,7 +952,6 @@ if (incomingRoom) {
     }
   }
 } else {
-  els.phoneStartBtn.disabled = true;
   setStatus(els.phoneStatus, 'Scan the QR code on your PC (or open the Copy link) to connect.', 'ready');
   showView('pc');
 }

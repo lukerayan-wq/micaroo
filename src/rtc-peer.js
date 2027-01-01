@@ -4,7 +4,7 @@
  * Uses direct peer-to-peer WebRTC (STUN address discovery only, zero cloud audio relay).
  */
 
-import { classifyCandidateType, inspectCandidatePairStats } from './connection-state.js?v=2';
+import { classifyCandidateType, inspectCandidatePairStats } from './connection-state.js?v=3';
 
 const PEER_PREFIX = 'micaroo-room-';
 const PEER_ICE_CONFIG = {
@@ -205,7 +205,7 @@ export function createReceiverSession({
 export function createSenderSession({
   roomId,
   stream,
-  connectTimeoutMs = 14000,
+  connectTimeoutMs = 10000,
   onStatus,
   onStateChange = () => {},
   onFailure = () => {},

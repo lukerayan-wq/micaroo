@@ -44,10 +44,23 @@ test('inspectCandidatePairStats detects blocked local UDP when checks are sent w
   assert.equal(inspectCandidatePairStats(null).networkBlocked, false);
 });
 
-test('getPhonePadState NEVER shows Mic Live unless connection state is connected', () => {
-  for (const state of ['idle', 'connecting', 'weak', 'failed']) {
+test('getPhonePadState NEVER shows Mic live unless connection state is connected', () => {
+  assert.deepEqual(getPhonePadState({ state: 'idle', mode: 'open', muted: false, hasRoom: true }), {
+    label: 'Tap to start',
+    tone: 'ready',
+    interactive: true,
+    action: 'start'
+  });
+  assert.deepEqual(getPhonePadState({ state: 'idle', mode: 'open', muted: false, hasRoom: false }), {
+    label: 'Tap to start',
+    tone: 'ready',
+    interactive: false,
+    action: 'none'
+  });
+
+  for (const state of ['connecting', 'weak', 'failed']) {
     const pad = getPhonePadState({ state, mode: 'open', muted: false });
-    assert.notEqual(pad.label, 'Mic Live');
+    assert.doesNotMatch(pad.label, /mic live/i);
     assert.equal(pad.tone, 'idle');
     assert.equal(pad.interactive, false);
   }
@@ -55,22 +68,26 @@ test('getPhonePadState NEVER shows Mic Live unless connection state is connected
   assert.deepEqual(getPhonePadState({ state: 'failed', mode: 'open', muted: false }), {
     label: 'Not connected',
     tone: 'idle',
-    interactive: false
+    interactive: false,
+    action: 'none'
   });
   assert.deepEqual(getPhonePadState({ state: 'connected', mode: 'open', muted: false }), {
-    label: 'Mic Live',
+    label: 'Mic live. Tap to mute',
     tone: 'live',
-    interactive: true
+    interactive: true,
+    action: 'mute'
   });
   assert.deepEqual(getPhonePadState({ state: 'connected', mode: 'open', muted: true }), {
-    label: 'Muted',
+    label: 'Muted. Tap to speak',
     tone: 'muted',
-    interactive: true
+    interactive: true,
+    action: 'mute'
   });
   assert.deepEqual(getPhonePadState({ state: 'connected', mode: 'ptt', muted: false }), {
-    label: 'Hold to Talk',
+    label: 'Hold to talk',
     tone: 'ptt',
-    interactive: true
+    interactive: true,
+    action: 'ptt'
   });
 });
 
@@ -105,7 +122,7 @@ test('canAutoRetry bounds retries to visible active sessions', () => {
   assert.equal(canAutoRetry({ wantedActive: false, isVisible: true, retryCount: 0, maxRetries: 2 }), false);
 });
 
-test('formatConnectionFailure gives clear guidance for peer-unavailable, network, and Wi-Fi-to-PC blocks', () => {
+test('formatConnectionFailure gives clear guidance for peer-unavailable, network, hotspot block, and 10s timeout', () => {
   assert.match(formatConnectionFailure({ errorType: 'peer-unavailable' }), /cannot find your PC/i);
   assert.match(formatConnectionFailure({ errorType: 'network' }), /Check your internet/i);
   assert.match(
@@ -114,7 +131,7 @@ test('formatConnectionFailure gives clear guidance for peer-unavailable, network
   );
   assert.match(
     formatConnectionFailure({ timedOut: true, candidateTypes: ['host-mdns', 'srflx'] }),
-    /Windows Mobile Hotspot/i
+    /same Wi-Fi.*VPN/i
   );
   assert.match(
     formatConnectionFailure({ errorType: 'failed', candidateTypes: ['host-ip', 'srflx'] }),

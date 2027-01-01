@@ -20,30 +20,38 @@ export function classifyCandidateType(candidateStr) {
 
 /**
  * Maps real connection state + mode + mute to honest pad UI state.
- * Guarantees "Mic Live" is NEVER shown unless the peer connection is actually connected.
- * @param {{ state: 'idle' | 'connecting' | 'connected' | 'weak' | 'failed', mode: 'open' | 'ptt', muted: boolean }} opts
- * @returns {{ label: string, tone: 'idle' | 'live' | 'muted' | 'ptt', interactive: boolean }}
+ * Guarantees "Mic live" is NEVER shown unless the peer connection is actually connected.
+ * @param {{ state: 'idle' | 'connecting' | 'connected' | 'weak' | 'failed', mode: 'open' | 'ptt', muted: boolean, hasRoom?: boolean }} opts
+ * @returns {{ label: string, tone: 'ready' | 'idle' | 'live' | 'muted' | 'ptt', interactive: boolean, action: 'start' | 'mute' | 'ptt' | 'none' }}
  */
-export function getPhonePadState({ state, mode, muted }) {
+export function getPhonePadState({ state, mode, muted, hasRoom = true }) {
+  if (state === 'idle') {
+    return {
+      label: 'Tap to start',
+      tone: 'ready',
+      interactive: Boolean(hasRoom),
+      action: hasRoom ? 'start' : 'none'
+    };
+  }
   if (state === 'connecting') {
-    return { label: 'Connecting...', tone: 'idle', interactive: false };
+    return { label: 'Connecting', tone: 'idle', interactive: false, action: 'none' };
   }
   if (state === 'weak') {
-    return { label: 'Weak signal...', tone: 'idle', interactive: false };
+    return { label: 'Weak signal...', tone: 'idle', interactive: false, action: 'none' };
   }
   if (state === 'failed') {
-    return { label: 'Not connected', tone: 'idle', interactive: false };
+    return { label: 'Not connected', tone: 'idle', interactive: false, action: 'none' };
   }
   if (state !== 'connected') {
-    return { label: 'Mic Off', tone: 'idle', interactive: false };
+    return { label: 'Not connected', tone: 'idle', interactive: false, action: 'none' };
   }
   if (mode === 'ptt') {
-    return { label: 'Hold to Talk', tone: 'ptt', interactive: true };
+    return { label: 'Hold to talk', tone: 'ptt', interactive: true, action: 'ptt' };
   }
   if (muted) {
-    return { label: 'Muted', tone: 'muted', interactive: true };
+    return { label: 'Muted. Tap to speak', tone: 'muted', interactive: true, action: 'mute' };
   }
-  return { label: 'Mic Live', tone: 'live', interactive: true };
+  return { label: 'Mic live. Tap to mute', tone: 'live', interactive: true, action: 'mute' };
 }
 
 /**
@@ -116,10 +124,13 @@ export function formatConnectionFailure({
   if (errorType === 'network' || errorType === 'server-error' || errorType === 'socket-error') {
     return 'Connection problem. Check your internet.';
   }
+  if (networkBlocked) {
+    return 'Paired, but your Wi-Fi is blocking direct audio. Connect to your PC\'s Windows Mobile Hotspot (see PC screen) or switch to mobile data.';
+  }
   const hasHostIp = candidateTypes.includes('host-ip');
   const hasMdnsOrSrflx = candidateTypes.includes('host-mdns') || candidateTypes.includes('srflx');
-  if (networkBlocked || timedOut || (hasMdnsOrSrflx && !hasHostIp)) {
-    return 'Paired, but your Wi-Fi is blocking direct audio. Connect to your PC\'s Windows Mobile Hotspot (see PC screen) or switch to mobile data.';
+  if (timedOut || (hasMdnsOrSrflx && !hasHostIp)) {
+    return 'Use the same Wi-Fi on both devices and turn off any VPN.';
   }
   return 'Lost connection to PC. Tap Try again to reconnect.';
 }
