@@ -20,7 +20,7 @@ import {
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=10';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 

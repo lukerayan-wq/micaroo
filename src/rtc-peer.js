@@ -198,6 +198,7 @@ export function createReceiverSession({
   });
 
   peer.on('error', (err) => {
+    if (err?.type === 'peer-unavailable') return;
     onStatus(`Connection error: ${err.type || err.message}`, 'error');
   });
 
