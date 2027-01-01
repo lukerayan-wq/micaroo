@@ -16,11 +16,11 @@ import {
   formatConnectionFailure,
   getPhonePadState,
   shouldReconnectOnVisible
-} from './connection-state.js?v=3';
+} from './connection-state.js?v=4';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=9';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 
@@ -657,14 +657,13 @@ async function openPhoneMic() {
         updateMutePadVisual();
       },
       onFailure: (info) => {
-        const canRetry =
-          info.errorType !== 'peer-unavailable' &&
-          canAutoRetry({
-            wantedActive: phoneWantedActive,
-            isVisible: document.visibilityState === 'visible',
-            retryCount: phoneAutoRetryCount,
-            maxRetries: 2
-          });
+        const canRetry = canAutoRetry({
+          wantedActive: phoneWantedActive,
+          isVisible: document.visibilityState === 'visible',
+          retryCount: phoneAutoRetryCount,
+          maxRetries: 2,
+          errorType: info.errorType
+        });
 
         if (canRetry) {
           phoneAutoRetryCount += 1;
@@ -688,7 +687,8 @@ async function openPhoneMic() {
         const hiddenDrop =
           document.visibilityState !== 'visible' &&
           phoneWantedActive &&
-          info.errorType !== 'peer-unavailable';
+          info.errorType !== 'peer-unavailable' &&
+          info.errorType !== 'room-busy';
         stopPhoneMic({ failed: true, keepWantedActive: hiddenDrop });
         setStatus(els.phoneStatus, errMsg, 'error');
       }

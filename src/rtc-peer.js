@@ -4,7 +4,7 @@
  * Uses direct peer-to-peer WebRTC (STUN address discovery only, zero cloud audio relay).
  */
 
-import { classifyCandidateType, inspectCandidatePairStats } from './connection-state.js?v=3';
+import { classifyCandidateType, inspectCandidatePairStats } from './connection-state.js?v=4';
 
 const PEER_PREFIX = 'micaroo-room-';
 const PEER_ICE_CONFIG = {
@@ -88,6 +88,18 @@ export function createReceiverSession({
   peer.on('call', (call) => {
     const live = activeCall?.peerConnection?.connectionState === 'connected';
     if (live) {
+      try {
+        const rejectConn = peer.connect(call.peer, { metadata: { reason: 'room-busy' } });
+        if (rejectConn) {
+          rejectConn.on('open', () => {
+            rejectConn.send({ type: 'room-busy' });
+            setTimeout(() => rejectConn.close(), 250);
+          });
+          rejectConn.on('error', () => {});
+        }
+      } catch {
+        // Best-effort notice to second phone; first phone stays untouched
+      }
       call.close();
       return;
     }
@@ -253,6 +265,21 @@ export function createSenderSession({
       fail({ timedOut: true });
     }
   }, connectTimeoutMs);
+
+  peer.on('connection', (conn) => {
+    if (destroyed) return;
+    if (conn?.metadata?.reason === 'room-busy') {
+      conn.close();
+      fail({ errorType: 'room-busy' });
+      return;
+    }
+    conn.on('data', (msg) => {
+      if (msg && msg.type === 'room-busy') {
+        conn.close();
+        fail({ errorType: 'room-busy' });
+      }
+    });
+  });
 
   peer.on('open', () => {
     if (destroyed) return;

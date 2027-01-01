@@ -114,15 +114,27 @@ test('shouldReconnectOnVisible triggers when peer connection drops even if local
   );
 });
 
-test('canAutoRetry bounds retries to visible active sessions', () => {
+test('canAutoRetry bounds retries to visible active sessions and skips terminal errors', () => {
   assert.equal(canAutoRetry({ wantedActive: true, isVisible: true, retryCount: 0, maxRetries: 2 }), true);
   assert.equal(canAutoRetry({ wantedActive: true, isVisible: true, retryCount: 1, maxRetries: 2 }), true);
   assert.equal(canAutoRetry({ wantedActive: true, isVisible: true, retryCount: 2, maxRetries: 2 }), false);
   assert.equal(canAutoRetry({ wantedActive: true, isVisible: false, retryCount: 0, maxRetries: 2 }), false);
   assert.equal(canAutoRetry({ wantedActive: false, isVisible: true, retryCount: 0, maxRetries: 2 }), false);
+  assert.equal(
+    canAutoRetry({ wantedActive: true, isVisible: true, retryCount: 0, maxRetries: 2, errorType: 'room-busy' }),
+    false
+  );
+  assert.equal(
+    canAutoRetry({ wantedActive: true, isVisible: true, retryCount: 0, maxRetries: 2, errorType: 'peer-unavailable' }),
+    false
+  );
 });
 
-test('formatConnectionFailure gives clear guidance for peer-unavailable, network, hotspot block, and 10s timeout', () => {
+test('formatConnectionFailure gives clear guidance for room-busy, peer-unavailable, network, hotspot block, and 10s timeout', () => {
+  assert.equal(
+    formatConnectionFailure({ errorType: 'room-busy' }),
+    'Another phone is already connected to this PC.'
+  );
   assert.match(formatConnectionFailure({ errorType: 'peer-unavailable' }), /cannot find your PC/i);
   assert.match(formatConnectionFailure({ errorType: 'network' }), /Check your internet/i);
   assert.match(

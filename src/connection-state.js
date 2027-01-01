@@ -67,10 +67,14 @@ export function shouldReconnectOnVisible({ wantedActive, streamHealthy, connecti
 
 /**
  * Decides whether the phone should automatically retry after a dropped connection.
- * @param {{ wantedActive: boolean, isVisible: boolean, retryCount: number, maxRetries?: number }} opts
+ * Never auto-retries when the PC is unavailable or another phone is already connected.
+ * @param {{ wantedActive: boolean, isVisible: boolean, retryCount: number, maxRetries?: number, errorType?: string }} opts
  * @returns {boolean}
  */
-export function canAutoRetry({ wantedActive, isVisible, retryCount, maxRetries = 2 }) {
+export function canAutoRetry({ wantedActive, isVisible, retryCount, maxRetries = 2, errorType = '' }) {
+  if (errorType === 'peer-unavailable' || errorType === 'room-busy') {
+    return false;
+  }
   return Boolean(wantedActive && isVisible && retryCount < maxRetries);
 }
 
@@ -108,7 +112,7 @@ export function inspectCandidatePairStats(statsEntries) {
 
 /**
  * Returns a plain-English error message based on PeerJS error type or ICE diagnostics.
- * Distinguishes pairing errors, internet errors, and local Wi-Fi blocks.
+ * Distinguishes pairing errors, room-busy refusals, internet errors, and local Wi-Fi blocks.
  * @param {{ errorType?: string, candidateTypes?: string[], timedOut?: boolean, networkBlocked?: boolean }} opts
  * @returns {string}
  */
@@ -118,6 +122,9 @@ export function formatConnectionFailure({
   timedOut = false,
   networkBlocked = false
 } = {}) {
+  if (errorType === 'room-busy') {
+    return 'Another phone is already connected to this PC.';
+  }
   if (errorType === 'peer-unavailable') {
     return 'We cannot find your PC. Keep Micaroo open on the PC, then scan the code again.';
   }

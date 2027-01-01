@@ -14,7 +14,7 @@
     [0, 'On a call, but your PC has no mic?'],
     [2.4, 'Your phone has one.'],
     [4.6, 'Set up your PC once. Install, then restart.'],
-    [8.0, 'Scan the code. Tap Start Mic.'],
+    [8.0, 'Scan the code. Tap to start.'],
     [10.6, 'Choose CABLE Output in your call app.'],
     [13.0, 'Now they can hear you.'],
     [16.2, 'Turn your phone into a PC mic. No phone app to install.']
