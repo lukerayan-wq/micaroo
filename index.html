@@ -3,173 +3,214 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhoneMic — Studio Wi-Fi Mic for Windows</title>
-  <link rel="stylesheet" href="./styles.css?v=2" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=2"></script>
+  <title>PhoneMic — Use Your Android Phone as a Windows Mic</title>
+  <meta name="description" content="Turn your Android phone into a Windows microphone over Wi-Fi. Zero phone app install. Zero audio stored. Free and open source." />
+  <script>
+    // Preserve backward compatibility if someone scans an older QR link pointing to /?room=...
+    if (window.location.search.indexOf('room=') !== -1) {
+      window.location.replace('./app.html' + window.location.search);
+    }
+  </script>
+  <link rel="stylesheet" href="./landing.css?v=1" />
 </head>
 <body>
-  <main class="app-shell">
-    <header class="app-header">
-      <div class="brand">
+  <header class="nav-wrap">
+    <nav class="nav container">
+      <a href="./index.html" class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
-        <h1>PhoneMic</h1>
+        <span>PhoneMic</span>
+      </a>
+      <div class="nav-links">
+        <a href="#why">Why PhoneMic</a>
+        <a href="#setup">Setup Guide</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">GitHub</a>
+        <a href="./app.html" class="btn btn-primary btn-sm">Launch App</a>
       </div>
-      <div class="mode-tabs" role="tablist">
-        <button id="mode-pc-btn" class="tab-btn active" type="button">PC Receiver</button>
-        <button id="mode-phone-btn" class="tab-btn" type="button">Android Mic</button>
-      </div>
-    </header>
+    </nav>
+  </header>
 
-    <!-- PC RECEIVER VIEW -->
-    <section id="pc-view" class="panel">
-      <div id="pc-status" class="status-pill status-ready">Starting receiver...</div>
-
-      <div class="card pair-card">
-        <div class="pair-info">
-          <span class="step-tag">Step 1</span>
-          <h2>Scan QR on Android</h2>
-          <p class="hint">Open Chrome on Android and scan this code. No phone app needed.</p>
-          <div class="room-badge">
-            <span class="room-label">Room Code</span>
-            <strong id="room-code-display">------</strong>
-          </div>
-          <div class="inline-row">
-            <input id="pair-url-input" type="text" readonly aria-label="Pairing URL" />
-            <button id="copy-url-btn" class="btn btn-secondary" type="button">Copy</button>
-          </div>
-        </div>
-        <div class="qr-frame">
-          <div id="qr-container" class="qr-box" aria-label="QR Code"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <span class="step-tag">Step 2</span>
-            <h2>Windows Virtual Mic</h2>
-          </div>
-          <button id="refresh-outputs-btn" class="btn btn-ghost" type="button">Refresh</button>
-        </div>
-
-        <div class="inline-row" style="margin-top: 8px;">
-          <div id="routing-status" class="status-pill status-ready" style="flex: 1;">Checking VB-Cable...</div>
-          <button id="enable-audio-btn" class="btn btn-primary hidden" type="button">Enable Audio</button>
-        </div>
-
-        <p id="echo-warning" class="warning-box hidden">
-          Output muted to prevent speaker echo. Install free <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">VB-Cable</a>, restart Windows once, and click <strong>Refresh</strong>.
+  <main>
+    <!-- HERO -->
+    <section class="hero container">
+      <div class="hero-copy">
+        <span class="pill">Free · Open Source · Zero Audio Stored</span>
+        <h1>Turn your Android phone into a Windows mic in 10 seconds.</h1>
+        <p class="lead">
+          No desktop microphone? Skip ad-filled phone apps and shady PC installers.
+          Scan one QR code in Android Chrome and talk on Google Meet, Zoom, Discord, or AI avatars over your own Wi-Fi.
         </p>
-
-        <details class="advanced-drawer">
-          <summary>Advanced: Output device &amp; Test Beep</summary>
-          <div class="drawer-body">
-            <div class="inline-row">
-              <select id="output-select" aria-label="Windows audio output device"></select>
-              <button id="test-beep-btn" class="btn btn-secondary" type="button">Test Beep</button>
-            </div>
-            <label class="check-row">
-              <input id="echo-override" type="checkbox" />
-              <span>Allow speaker output (check only if wearing headphones)</span>
-            </label>
-            <p class="hint">In Google Meet, Zoom, or your avatar app, pick <strong>CABLE Output</strong> as your microphone.</p>
-          </div>
-        </details>
-
-        <audio id="pc-audio-out" autoplay playsinline></audio>
-      </div>
-
-      <div class="card">
-        <span class="step-tag">Step 3</span>
-        <h2>Live Voice Meter &amp; Quality Test</h2>
-        <div id="pc-meter" aria-label="Incoming voice level"></div>
-        <div class="test-row">
-          <button id="pc-record-btn" class="btn btn-primary" type="button" disabled>Record 8s Test Clip</button>
-          <audio id="pc-playback" class="hidden" controls></audio>
+        <div class="hero-cta">
+          <a href="./app.html" class="btn btn-primary btn-lg">Launch PhoneMic →</a>
+          <a href="#setup" class="btn btn-secondary btn-lg">2-Minute Setup Guide</a>
         </div>
-        <p class="hint">Playback uses your normal speakers so you can check exact Wi-Fi mic quality.</p>
       </div>
 
-      <footer class="privacy-note">
-        100% peer-to-peer over Wi-Fi · Zero audio stored on any server or disk.
-      </footer>
+      <!-- ANIMATED VISUAL FLOW -->
+      <div class="flow-stage" aria-label="How PhoneMic streams audio from Android to Windows">
+        <div class="flow-node node-phone">
+          <div class="node-icon mic-pulse" aria-hidden="true">🎙️</div>
+          <div class="node-title">Android Chrome</div>
+          <div class="node-sub">Zero phone app install</div>
+          <div class="eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="flow-link" aria-hidden="true">
+          <span class="flow-tag">Direct Wi-Fi</span>
+          <div class="wave-track">
+            <span class="wave-dot d1"></span>
+            <span class="wave-dot d2"></span>
+            <span class="wave-dot d3"></span>
+          </div>
+          <span class="flow-sub">Peer-to-peer · Private</span>
+        </div>
+
+        <div class="flow-node node-pc">
+          <div class="node-icon" aria-hidden="true">💻</div>
+          <div class="node-title">Windows Chrome</div>
+          <div class="node-sub">Routes to VB-Cable</div>
+          <span class="live-chip">● CABLE Input</span>
+        </div>
+
+        <div class="flow-arrow" aria-hidden="true">→</div>
+
+        <div class="flow-node node-apps">
+          <div class="node-icon" aria-hidden="true">🎧</div>
+          <div class="node-title">Any PC App</div>
+          <div class="node-sub">Meet · Zoom · Discord · Avatars</div>
+          <span class="live-chip chip-blue">Mic: CABLE Output</span>
+        </div>
+      </div>
     </section>
 
-    <!-- ANDROID PHONE SENDER VIEW -->
-    <section id="phone-view" class="panel hidden">
-      <div id="phone-status" class="status-pill status-ready">Ready. Tap Start Mic to connect.</div>
+    <!-- TRUST & CONCERN-KILLERS -->
+    <section id="why" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Built for Peace of Mind</span>
+        <h2>Why everyday users trust PhoneMic</h2>
+      </div>
+      <div class="trust-grid">
+        <article class="trust-card">
+          <div class="trust-icon" aria-hidden="true">🔒</div>
+          <h3>Zero Audio Stored</h3>
+          <p>Your voice streams directly from your phone to your PC over Wi-Fi. No cloud recording, no accounts, and no audio ever saved to disk.</p>
+        </article>
+        <article class="trust-card">
+          <div class="trust-icon" aria-hidden="true">📱</div>
+          <h3>Zero Phone App Install</h3>
+          <p>Open Android Chrome, scan the QR code, and tap Start Mic. No Play Store download, no ads, and no background bloat on your phone.</p>
+        </article>
+        <article class="trust-card">
+          <div class="trust-icon" aria-hidden="true">🛡️</div>
+          <h3>Only One Trusted Driver</h3>
+          <p>No unsigned `.exe` that triggers Windows virus warnings. PhoneMic uses only free, signed <strong>VB-Cable</strong>—installed once in 2 minutes.</p>
+        </article>
+        <article class="trust-card">
+          <div class="trust-icon" aria-hidden="true">🎚️</div>
+          <h3>Studio Controls Included</h3>
+          <p>Includes a green-to-red voice meter, 8-second Wi-Fi quality test, Push-to-Talk, Noise Gate, and battery-saving Dim Screen mode.</p>
+        </article>
+      </div>
+    </section>
 
-      <div class="card">
-        <div class="inline-row">
-          <input id="phone-room-input" type="text" placeholder="Room code (e.g. AB12CD)" maxlength="8" autocomplete="off" />
-          <button id="phone-start-btn" class="btn btn-primary" type="button">Start Mic</button>
+    <!-- PROBLEM -> SOLUTION (PORTFOLIO STORY) -->
+    <section class="section container">
+      <div class="story-grid">
+        <div class="story-card story-problem">
+          <span class="eyebrow eyebrow-red">The Problem</span>
+          <h3>Desktop PCs rarely have a built-in mic.</h3>
+          <ul>
+            <li>Buying a USB mic takes time when you need to join a call right now.</li>
+            <li>Most phone-mic tools force installs on both your phone and PC, show ads, or bundle closed-source drivers.</li>
+            <li>Web browsers block direct driver access, so normal websites cannot act as a real Windows microphone.</li>
+          </ul>
+        </div>
+        <div class="story-card story-solution">
+          <span class="eyebrow">How PhoneMic Fixes It</span>
+          <h3>Zero-bloat web audio meets a signed virtual cable.</h3>
+          <ul>
+            <li><strong>WebRTC</strong> sends low-latency audio directly from Android Chrome to Windows Chrome over your local Wi-Fi.</li>
+            <li>Chrome's <strong>output routing</strong> sends that tab's audio straight into free <strong>VB-Cable</strong>, which Windows sees as a real mic.</li>
+            <li>Auto-detects VB-Cable, mutes speakers to stop echo screech, and runs 100% free on static GitHub Pages.</li>
+          </ul>
         </div>
       </div>
+    </section>
 
-      <div class="card mic-stage">
-        <div class="segmented-control" role="radiogroup" aria-label="Microphone mode">
-          <label class="seg-opt">
-            <input id="mode-open" name="mic-mode" type="radio" value="open" checked />
-            <span>Open Mic</span>
-          </label>
-          <label class="seg-opt">
-            <input id="mode-ptt" name="mic-mode" type="radio" value="ptt" />
-            <span>Push-to-Talk</span>
-          </label>
-        </div>
-
-        <div class="pad-wrap">
-          <button id="mute-btn" class="studio-pad" type="button" disabled>
-            <span class="pad-icon" aria-hidden="true">🎙️</span>
-            <span class="pad-label">Mic Off</span>
-          </button>
-          <button id="ptt-btn" class="studio-pad studio-pad-ptt hidden" type="button" disabled>
-            <span class="pad-icon" aria-hidden="true">🎙️</span>
-            <span class="pad-label">HOLD TO TALK</span>
-          </button>
-        </div>
-
-        <div id="phone-meter" aria-label="Microphone voice level"></div>
-
-        <button id="dim-screen-btn" class="btn btn-ghost btn-full" type="button" disabled>
-          Dim Screen (Save Battery)
-        </button>
+    <!-- FOOLPROOF SETUP GUIDE -->
+    <section id="setup" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Foolproof Setup</span>
+        <h2>Start talking in two simple parts</h2>
+        <p class="section-sub">Part 1 is done only once. After that, connecting takes 10 seconds.</p>
       </div>
 
-      <details class="card advanced-drawer" open>
-        <summary>Audio Filters &amp; Local Test</summary>
-        <div class="drawer-body">
-          <label class="slider-label" for="gate-slider">
-            Noise Gate (blocks quiet speaker sound): <strong id="gate-value">8%</strong>
-          </label>
-          <input id="gate-slider" type="range" min="0" max="40" value="8" />
-
-          <label class="check-row">
-            <input id="noise-suppress-check" type="checkbox" checked />
-            <span>Browser Noise Suppression (reduces fan hum)</span>
-          </label>
-
-          <div class="test-row">
-            <button id="phone-record-btn" class="btn btn-secondary" type="button" disabled>Record 8s Test Clip</button>
-            <audio id="phone-playback" class="hidden" controls></audio>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <div class="guide-badge">Part 1 · One-Time Only (2 Minutes)</div>
+          <h3>Install the free Windows audio cable</h3>
+          <ol class="steps-list">
+            <li>Download free <strong>VB-Cable</strong> from <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">vb-audio.com/Cable</a> (click the orange Windows button).</li>
+            <li>Right-click the downloaded ZIP file and click <strong>Extract All</strong>.</li>
+            <li>Open the folder, right-click <code>VBCABLE_Setup_x64.exe</code>, and choose <strong>Run as administrator</strong>.</li>
+            <li>Click <strong>Install Driver</strong>, then restart Windows once.</li>
+          </ol>
+          <div class="tip-box">
+            <strong>Quick tip after restarting:</strong> Windows may switch your speakers to <code>CABLE Input</code>. If your PC has no sound, click the taskbar speaker icon and switch back to your normal speakers or headphones.
           </div>
         </div>
-      </details>
 
-      <footer class="privacy-note">
-        Auto-reconnects when you return to Chrome · Zero audio stored.
-      </footer>
+        <div class="guide-card">
+          <div class="guide-badge badge-green">Part 2 · Daily Use (10 Seconds)</div>
+          <h3>Scan QR and start talking</h3>
+          <ol class="steps-list">
+            <li>Open <a href="./app.html">PhoneMic</a> in <strong>Windows Chrome or Edge</strong>. Confirm Step 2 shows green <strong>VB-Cable Ready</strong>.</li>
+            <li>Scan the QR code with your <strong>Android phone</strong> and tap <strong>Start Mic</strong>.</li>
+            <li>Speak and watch the <strong>green → yellow → red</strong> bars move. Optional: click <strong>Record 8s Test Clip</strong> to hear your mic quality.</li>
+            <li>In Google Meet, Zoom, Discord, or your avatar app, pick <strong>CABLE Output</strong> as your microphone. Done!</li>
+          </ol>
+          <div class="guide-cta">
+            <a href="./app.html" class="btn btn-primary btn-full">Open PhoneMic Now →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HONEST FAQ -->
+    <section id="faq" class="section container">
+      <div class="section-head">
+        <span class="eyebrow">Honest Answers</span>
+        <h2>Common questions &amp; limits</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Is any of my voice recorded or saved anywhere?</summary>
+          <p>No. Live audio streams peer-to-peer over your Wi-Fi. The optional 8-second test clip stays only in your browser's temporary memory (RAM) and vanishes the moment you close or refresh the tab.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why do I need VB-Cable on Windows?</summary>
+          <p>For security, web browsers cannot create a fake Windows microphone on their own. Free, signed VB-Cable bridges the audio from Chrome into Google Meet, Zoom, Discord, or any other Windows app.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why does the mic stop if I lock my phone screen?</summary>
+          <p>Android Chrome blocks every website from using the microphone when the screen is locked. Instead of pressing the power button, tap <strong>Dim Screen</strong> in PhoneMic to turn the screen pure black while keeping the mic alive. Need to check WhatsApp? Use Android <strong>Split Screen</strong>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do I prevent echo when talking to an AI avatar or on a call?</summary>
+          <p>Wear headphones on your PC for hands-free mode. If you use PC speakers, switch PhoneMic to <strong>Push-to-Talk</strong> mode or turn up the <strong>Noise Gate</strong> slider.</p>
+        </details>
+      </div>
     </section>
   </main>
 
-  <!-- PURE BLACK OLED DIM-SCREEN OVERLAY -->
-  <div id="dim-overlay" class="dim-overlay hidden" role="button" tabindex="0" aria-label="Wake screen">
-    <div class="dim-indicator">
-      <span class="dim-dot"></span>
-      <span>MIC LIVE · Tap anywhere to wake</span>
+  <footer class="footer container">
+    <p>PhoneMic — Built with zero bloat (vanilla HTML, CSS, ES Modules &amp; WebRTC). Free forever on GitHub Pages.</p>
+    <div class="footer-links">
+      <a href="./app.html">Launch App</a>
+      <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">View Source on GitHub</a>
     </div>
-  </div>
+  </footer>
 </body>
 </html>
