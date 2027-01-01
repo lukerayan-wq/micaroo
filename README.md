@@ -23,7 +23,7 @@ Turn your phone into a PC mic. No phone app to install.
 
 | 1. Set up once | 2. Scan | 3. Talk |
 | :--- | :--- | :--- |
-| Install one free-to-try audio driver on your PC. Restart Windows. | Open Micaroo on your PC. Scan the QR code with your phone. Tap **Start Mic**. | Choose **CABLE Output** as the microphone in Zoom, Google Meet or Discord. |
+| Install one free-to-try audio driver on your PC. Restart Windows. | Open Micaroo on your PC. Scan the QR code with your phone. Tap the orange circle. | Choose **CABLE Output** as the microphone in Zoom, Google Meet or Discord. |
 
 > [!NOTE]
 > The QR code is on the website, not on this page. Your PC makes a new private code each time.
@@ -32,12 +32,12 @@ Turn your phone into a PC mic. No phone app to install.
 
 - A Windows PC with Chrome or Edge
 - An Android phone with Chrome
-- Both on the same Wi-Fi
+- Wi-Fi (or PC Mobile Hotspot / mobile data if your router blocks local audio)
 - Administrator access on the PC, for the one-time driver install
 
 ## Your privacy
 
-We do not record your voice. Your voice goes straight from your phone to your PC when your network allows it. If your router or firewall blocks a direct link, your browser uses an encrypted PeerJS relay that cannot hear your voice. Read the [privacy policy](https://lukerayan-wq.github.io/micaroo/privacy.html).
+We do not record your voice. Your voice goes straight from your phone to your PC. It does not pass through a relay server. To connect, your browser shares its IP address with PeerJS and Google. Read the [privacy policy](https://lukerayan-wq.github.io/micaroo/privacy.html).
 
 <details>
 <summary><b>Full setup steps</b></summary>
@@ -54,7 +54,7 @@ We do not record your voice. Your voice goes straight from your phone to your PC
 
 1. Open [Micaroo](https://lukerayan-wq.github.io/micaroo/app.html) on your PC in Chrome or Edge.
 2. Click **Check for VB-CABLE** and choose **Allow while visiting the site**.
-3. Scan the QR code with your phone. Tap **Start Mic**.
+3. Scan the QR code with your phone. Tap the orange circle (**Tap to start**).
 4. In your call app, choose **CABLE Output** as your microphone.
 
 VB-CABLE is donationware made by VB-Audio. It is free to try. Use at work requires a licence from VB-Audio. We are not connected to VB-Audio.
@@ -74,6 +74,6 @@ node --test tests/*.test.mjs
 
 ---
 
-Made by Luke Rayan, with AI tools writing the code.
+Made by Luke Rayan, with AI tools writing the code. If Micaroo helped you, you can [support my work on Ko-fi](https://ko-fi.com/lukerayan).
 
 Copyright © 2027 Luke Rayan. All rights reserved. Free to use on the official website. Please do not copy, change or republish it. See the [LICENSE](./LICENSE).
