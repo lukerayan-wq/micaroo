@@ -41,6 +41,11 @@
           <select id="output-select" aria-label="Windows audio output device"></select>
           <button id="refresh-outputs-btn" class="btn btn-secondary" type="button">Refresh</button>
         </div>
+        <div class="inline-row" style="margin-top: 10px;">
+          <div id="routing-status" class="status-pill status-ready" style="flex: 1;">Waiting for phone audio...</div>
+          <button id="enable-audio-btn" class="btn btn-primary hidden" type="button">Enable Audio</button>
+          <button id="test-beep-btn" class="btn btn-secondary" type="button">Test Beep</button>
+        </div>
         <label class="check-row">
           <input id="echo-override" type="checkbox" />
           <span>Allow speaker output (check only if wearing headphones)</span>

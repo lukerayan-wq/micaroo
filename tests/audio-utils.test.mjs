@@ -9,7 +9,8 @@ import {
   generateRoomId,
   isVbCableDevice,
   levelToSegments,
-  parseRoomIdFromSearch
+  parseRoomIdFromSearch,
+  pickPreferredVbCableId
 } from '../src/audio-utils.js';
 
 test('generateRoomId produces clean uppercase codes without ambiguous chars', () => {
@@ -80,4 +81,18 @@ test('isVbCableDevice detects VB-Cable outputs accurately', () => {
   assert.equal(isVbCableDevice('CABLE Input (VB-Audio Virtual Cable)'), true);
   assert.equal(isVbCableDevice('Speakers (Realtek High Definition Audio)'), false);
   assert.equal(isVbCableDevice(''), false);
+});
+
+test('pickPreferredVbCableId prefers direct hardware ID over default/communications alias', () => {
+  const outputs = [
+    { deviceId: 'default', label: 'Default - Speakers' },
+    { deviceId: 'communications', label: 'Communications - CABLE Input (VB-Audio Virtual Cable)' },
+    { deviceId: 'real-hw-123', label: 'CABLE Input (VB-Audio Virtual Cable)' }
+  ];
+  assert.equal(pickPreferredVbCableId(outputs), 'real-hw-123');
+  assert.equal(
+    pickPreferredVbCableId([{ deviceId: 'communications', label: 'Communications - CABLE Input' }]),
+    'communications'
+  );
+  assert.equal(pickPreferredVbCableId([{ deviceId: 'spk-1', label: 'Speakers' }]), '');
 });

@@ -6,7 +6,8 @@ import {
   buildRoomUrl,
   generateRoomId,
   isVbCableDevice,
-  parseRoomIdFromSearch
+  parseRoomIdFromSearch,
+  pickPreferredVbCableId
 } from './audio-utils.js';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js';
 import { createMeter } from './meter-ui.js';
@@ -29,6 +30,9 @@ const els = {
   copyUrlBtn: $('copy-url-btn'),
   outputSelect: $('output-select'),
   refreshOutputsBtn: $('refresh-outputs-btn'),
+  routingStatus: $('routing-status'),
+  enableAudioBtn: $('enable-audio-btn'),
+  testBeepBtn: $('test-beep-btn'),
   echoOverride: $('echo-override'),
   echoWarning: $('echo-warning'),
   pcMeter: $('pc-meter'),
@@ -117,18 +121,15 @@ async function populateOutputDevices(requestLabels = false) {
   const current = els.outputSelect.value;
 
   els.outputSelect.innerHTML = '';
-  let vbCableId = '';
 
   outputs.forEach((dev, index) => {
     const opt = document.createElement('option');
     opt.value = dev.deviceId;
     opt.textContent = dev.label || `Audio Output ${index + 1} (click Refresh to show name)`;
-    if (isVbCableDevice(opt.textContent) && !vbCableId) {
-      vbCableId = dev.deviceId;
-    }
     els.outputSelect.appendChild(opt);
   });
 
+  const vbCableId = pickPreferredVbCableId(outputs);
   if (vbCableId) {
     els.outputSelect.value = vbCableId;
   } else if (current) {
@@ -138,25 +139,90 @@ async function populateOutputDevices(requestLabels = false) {
   await applyPcOutputRouting();
 }
 
+async function ensurePcAudioPlaying() {
+  if (!pcRemoteStream) {
+    els.enableAudioBtn.classList.add('hidden');
+    setStatus(els.routingStatus, 'Waiting for phone audio...', 'ready');
+    return;
+  }
+
+  const selectedOpt = els.outputSelect.options[els.outputSelect.selectedIndex];
+  const label = selectedOpt ? selectedOpt.textContent : 'selected output';
+
+  try {
+    els.pcAudioOut.volume = 1;
+    await els.pcAudioOut.play();
+    els.enableAudioBtn.classList.add('hidden');
+    if (els.pcAudioOut.muted) {
+      setStatus(els.routingStatus, 'Output muted — select CABLE Input above', 'connecting');
+    } else {
+      setStatus(els.routingStatus, `Routing LIVE → ${label}`, 'connected');
+    }
+  } catch {
+    els.enableAudioBtn.classList.remove('hidden');
+    setStatus(els.routingStatus, 'Browser paused audio — click Enable Audio', 'connecting');
+  }
+}
+
 async function applyPcOutputRouting() {
   const selectedOpt = els.outputSelect.options[els.outputSelect.selectedIndex];
   const label = selectedOpt ? selectedOpt.textContent : '';
   const isVbCable = isVbCableDevice(label);
   const allowSpeakers = els.echoOverride.checked;
 
-  // Apply setSinkId if supported (Chrome / Edge / Brave)
+  // Apply setSinkId BEFORE play() so audio routes directly to VB-Cable
   if (typeof els.pcAudioOut.setSinkId === 'function' && els.outputSelect.value) {
     try {
       await els.pcAudioOut.setSinkId(els.outputSelect.value);
     } catch (err) {
-      setStatus(els.pcStatus, `Output switch failed: ${err.message}`, 'error');
+      setStatus(els.routingStatus, `Output switch failed: ${err.message}`, 'error');
+      return;
     }
+  } else if (typeof els.pcAudioOut.setSinkId !== 'function') {
+    setStatus(els.routingStatus, 'This browser cannot route outputs. Use Chrome or Edge.', 'error');
+    return;
   }
 
   // Anti-echo safety: mute live output unless VB-Cable is chosen or user overrides
   const shouldMute = !isVbCable && !allowSpeakers;
   els.pcAudioOut.muted = shouldMute;
   els.echoWarning.classList.toggle('hidden', !shouldMute);
+
+  await ensurePcAudioPlaying();
+}
+
+async function sendTestBeepToOutput() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AudioCtx();
+  if (ctx.state === 'suspended') {
+    await ctx.resume();
+  }
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const dest = ctx.createMediaStreamDestination();
+  osc.frequency.value = 440;
+  gain.gain.value = 0.25;
+  osc.connect(gain);
+  gain.connect(dest);
+
+  const tempAudio = new Audio();
+  tempAudio.srcObject = dest.stream;
+  if (typeof tempAudio.setSinkId === 'function' && els.outputSelect.value) {
+    await tempAudio.setSinkId(els.outputSelect.value);
+  }
+  osc.start();
+  await tempAudio.play();
+
+  els.testBeepBtn.textContent = 'Beeping...';
+  els.testBeepBtn.disabled = true;
+  setTimeout(() => {
+    osc.stop();
+    tempAudio.pause();
+    tempAudio.srcObject = null;
+    ctx.close().catch(() => {});
+    els.testBeepBtn.textContent = 'Test Beep';
+    els.testBeepBtn.disabled = false;
+  }, 900);
 }
 
 function initPcReceiver() {
@@ -172,11 +238,10 @@ function initPcReceiver() {
     pcSession = createReceiverSession({
       roomId: pcRoomId,
       onStatus: (msg, type) => setStatus(els.pcStatus, msg, type),
-      onStream: (remoteStream) => {
+      onStream: async (remoteStream) => {
         pcRemoteStream = remoteStream;
         els.pcAudioOut.srcObject = remoteStream;
-        els.pcAudioOut.play().catch(() => {});
-        applyPcOutputRouting();
+        await applyPcOutputRouting();
 
         if (pcMonitor) pcMonitor.stop();
         pcMonitor = createStreamMonitor(remoteStream, (lvl) => pcMeter.update(lvl));
@@ -188,6 +253,8 @@ function initPcReceiver() {
         if (pcMonitor) pcMonitor.stop();
         pcMeter.reset();
         els.pcRecordBtn.disabled = true;
+        els.enableAudioBtn.classList.add('hidden');
+        setStatus(els.routingStatus, 'Waiting for phone audio...', 'ready');
       }
     });
   } catch (err) {
@@ -326,6 +393,12 @@ els.copyUrlBtn.addEventListener('click', async () => {
 els.outputSelect.addEventListener('change', () => applyPcOutputRouting());
 els.echoOverride.addEventListener('change', () => applyPcOutputRouting());
 els.refreshOutputsBtn.addEventListener('click', () => populateOutputDevices(true));
+els.enableAudioBtn.addEventListener('click', () => ensurePcAudioPlaying());
+els.testBeepBtn.addEventListener('click', () => {
+  sendTestBeepToOutput().catch((err) => {
+    setStatus(els.routingStatus, `Test beep failed: ${err.message}`, 'error');
+  });
+});
 
 els.pcRecordBtn.addEventListener('click', () => {
   if (pcRecorder.isRecording) {
