@@ -14,16 +14,17 @@ import {
 } from '../src/audio-utils.js';
 
 test('generateRoomId produces clean uppercase codes without ambiguous chars', () => {
-  const id = generateRoomId(6);
-  assert.equal(id.length, 6);
-  assert.match(id, /^[A-HJ-NP-Z2-9]{6}$/);
+  const id = generateRoomId(16);
+  assert.equal(id.length, 16);
+  assert.match(id, /^[A-HJ-NP-Z2-9]{16}$/);
 });
 
-test('buildRoomUrl and parseRoomIdFromSearch round-trip cleanly', () => {
-  const url = buildRoomUrl('https://example.github.io/phonemic/', 'ab23cd');
-  assert.equal(url, 'https://example.github.io/phonemic/?room=AB23CD');
-  const parsed = parseRoomIdFromSearch(new URL(url).search);
+test('buildRoomUrl and parseRoomIdFromSearch round-trip cleanly with hash fragment', () => {
+  const url = buildRoomUrl('https://example.github.io/micaroo/app.html', 'ab23cd');
+  assert.equal(url, 'https://example.github.io/micaroo/app.html#room=AB23CD');
+  const parsed = parseRoomIdFromSearch(new URL(url).hash);
   assert.equal(parsed, 'AB23CD');
+  assert.equal(parseRoomIdFromSearch('?room=AB23CD'), 'AB23CD');
   assert.equal(parseRoomIdFromSearch('?room=12'), null);
   assert.equal(parseRoomIdFromSearch(''), null);
 });
@@ -77,8 +78,9 @@ test('computeEffectiveGain respects open mic, mute, push-to-talk, and gate', () 
   assert.equal(computeEffectiveGain({ mode: 'ptt', muted: false, pttPressed: true, gateOpen: false }), 0);
 });
 
-test('isVbCableDevice detects VB-Cable outputs accurately', () => {
+test('isVbCableDevice detects VB-Cable outputs and rejects Voicemeeter', () => {
   assert.equal(isVbCableDevice('CABLE Input (VB-Audio Virtual Cable)'), true);
+  assert.equal(isVbCableDevice('Voicemeeter Input (VB-Audio Voicemeeter VAIO)'), false);
   assert.equal(isVbCableDevice('Speakers (Realtek High Definition Audio)'), false);
   assert.equal(isVbCableDevice(''), false);
 });

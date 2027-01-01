@@ -1,0 +1,23 @@
+# Privacy Policy — Micaroo
+
+**Last updated:** 1 January 2027
+
+## Short Version
+We do not receive, record, or store your voice.
+Your audio goes straight from your phone to your PC on your local Wi-Fi (STUN and TURN relay servers are turned off).
+The optional 8-second test clip stays in your browser tab and is removed when you close or refresh the tab.
+
+## What Services Can See
+| Service | What it can see | Can it hear audio? |
+| :--- | :--- | :--- |
+| PeerJS signalling server (`0.peerjs.com`) | IP addresses, temporary room code, connection details, time | No in normal use. A compromised server could attempt a man-in-the-middle attack. |
+| GitHub Pages (hosting) | IP address, pages visited (room codes stay after `#` and are not sent to GitHub) | No |
+
+All JavaScript libraries (PeerJS and QRCode.js) are self-hosted in `vendor/`. No third-party CDN scripts run on the app page.
+
+## Third-Party Apps & Drivers
+- Apps that use your microphone (such as Zoom, Google Meet, Discord, or AI avatars) may record you under their own policies. Micaroo has no control over them.
+- **VB-CABLE** is donationware made by VB-Audio. It is free to try. Please donate if you find it useful. Use at work requires a licence from VB-Audio. We are not connected to VB-Audio.
+
+## Contact
+Open an issue at https://github.com/lukerayan-wq/phonemic/issues for privacy questions.

@@ -3,28 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhoneMic — Use Your Android Phone as a Windows Mic</title>
-  <meta name="description" content="Turn your Android phone into a Windows microphone over Wi-Fi. Zero phone app install. Zero audio stored. Free and open source." />
+  <title>Micaroo — Your mic is already in your pocket.</title>
+  <meta name="description" content="Turn your phone into a PC mic. No phone app to install. One-time setup needed on your PC. Free to use." />
+  <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
   <script>
-    // Preserve backward compatibility if someone scans an older QR link pointing to /?room=...
-    if (window.location.search.indexOf('room=') !== -1) {
-      window.location.replace('./app.html' + window.location.search);
+    // Preserve backward compatibility if someone opens an older link pointing to /?room=... or /#room=...
+    if (window.location.hash.indexOf('room=') !== -1) {
+      window.location.replace('./app.html' + window.location.hash);
+    } else if (window.location.search.indexOf('room=') !== -1) {
+      window.location.replace('./app.html#' + window.location.search.replace(/^\?/, ''));
     }
   </script>
-  <link rel="stylesheet" href="./landing.css?v=1" />
+  <link rel="stylesheet" href="./landing.css?v=3" />
 </head>
 <body>
   <header class="nav-wrap">
     <nav class="nav container">
-      <a href="./index.html" class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span>PhoneMic</span>
+      <a href="./index.html" class="brand" aria-label="Micaroo Home">
+        <img src="./micaroo-logo.svg" alt="Micaroo" class="brand-logo" />
       </a>
       <div class="nav-links">
-        <a href="#why">Why PhoneMic</a>
+        <a href="#why">Why Micaroo</a>
         <a href="#setup">Setup Guide</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">GitHub</a>
+        <a href="./privacy.html">Privacy</a>
         <a href="./app.html" class="btn btn-primary btn-sm">Launch App</a>
       </div>
     </nav>
@@ -34,88 +36,88 @@
     <!-- HERO -->
     <section class="hero container">
       <div class="hero-copy">
-        <span class="pill">Free · Open Source · Zero Audio Stored</span>
-        <h1>Turn your Android phone into a Windows mic in 10 seconds.</h1>
+        <span class="pill">Free to use · No phone app · We do not record your voice</span>
+        <h1>Your mic is already in your pocket.</h1>
         <p class="lead">
-          No desktop microphone? Skip ad-filled phone apps and shady PC installers.
-          Scan one QR code in Android Chrome and talk on Google Meet, Zoom, Discord, or AI avatars over your own Wi-Fi.
+          Turn your phone into a PC mic. No phone app to install.
+          No program from us on your PC. Just a web page and one audio driver from VB-Audio.
+        </p>
+        <p class="req-note">
+          <strong>You need:</strong> a Windows PC, an Android phone, the same Wi-Fi, and one restart.
         </p>
         <div class="hero-cta">
-          <a href="./app.html" class="btn btn-primary btn-lg">Launch PhoneMic →</a>
-          <a href="#setup" class="btn btn-secondary btn-lg">2-Minute Setup Guide</a>
+          <a href="./app.html" class="btn btn-primary btn-lg">Launch Micaroo</a>
+          <a href="#setup" class="btn btn-secondary btn-lg">Setup Guide</a>
         </div>
+        <p class="micro-note">One-time setup needed on your PC. Set up once, then connect with one scan.</p>
       </div>
 
       <!-- ANIMATED VISUAL FLOW -->
-      <div class="flow-stage" aria-label="How PhoneMic streams audio from Android to Windows">
-        <div class="flow-node node-phone">
-          <div class="node-icon mic-pulse" aria-hidden="true">🎙️</div>
+      <div class="flow-stage" aria-label="How Micaroo streams audio from Android to Windows">
+        <div class="flow-node">
+          <div class="node-badge" aria-hidden="true">1</div>
           <div class="node-title">Android Chrome</div>
-          <div class="node-sub">Zero phone app install</div>
+          <div class="node-sub">No phone app to install</div>
           <div class="eq-bars" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </div>
         </div>
 
         <div class="flow-link" aria-hidden="true">
-          <span class="flow-tag">Direct Wi-Fi</span>
+          <span class="flow-tag">Same Wi-Fi</span>
           <div class="wave-track">
             <span class="wave-dot d1"></span>
             <span class="wave-dot d2"></span>
             <span class="wave-dot d3"></span>
           </div>
-          <span class="flow-sub">Peer-to-peer · Private</span>
+          <span class="flow-sub">Direct phone-to-PC audio</span>
         </div>
 
-        <div class="flow-node node-pc">
-          <div class="node-icon" aria-hidden="true">💻</div>
+        <div class="flow-node">
+          <div class="node-badge" aria-hidden="true">2</div>
           <div class="node-title">Windows Chrome</div>
-          <div class="node-sub">Routes to VB-Cable</div>
-          <span class="live-chip">● CABLE Input</span>
+          <div class="node-sub">Routes to VB-CABLE</div>
+          <span class="live-chip">CABLE Input</span>
         </div>
 
         <div class="flow-arrow" aria-hidden="true">→</div>
 
-        <div class="flow-node node-apps">
-          <div class="node-icon" aria-hidden="true">🎧</div>
+        <div class="flow-node">
+          <div class="node-badge" aria-hidden="true">3</div>
           <div class="node-title">Any PC App</div>
           <div class="node-sub">Meet · Zoom · Discord · Avatars</div>
-          <span class="live-chip chip-blue">Mic: CABLE Output</span>
+          <span class="live-chip">Mic: CABLE Output</span>
         </div>
       </div>
     </section>
 
-    <!-- TRUST & CONCERN-KILLERS -->
+    <!-- TRUST & PRIVACY -->
     <section id="why" class="section container">
       <div class="section-head">
         <span class="eyebrow">Built for Peace of Mind</span>
-        <h2>Why everyday users trust PhoneMic</h2>
+        <h2>Why everyday users choose Micaroo</h2>
       </div>
       <div class="trust-grid">
         <article class="trust-card">
-          <div class="trust-icon" aria-hidden="true">🔒</div>
-          <h3>Zero Audio Stored</h3>
-          <p>Your voice streams directly from your phone to your PC over Wi-Fi. No cloud recording, no accounts, and no audio ever saved to disk.</p>
+          <h3>We Cannot Hear You</h3>
+          <p>Your voice goes straight from your phone to your PC. We do not record your voice. To connect, your browser shares its IP address with PeerJS.</p>
         </article>
         <article class="trust-card">
-          <div class="trust-icon" aria-hidden="true">📱</div>
-          <h3>Zero Phone App Install</h3>
+          <h3>No Phone App to Install</h3>
           <p>Open Android Chrome, scan the QR code, and tap Start Mic. No Play Store download, no ads, and no background bloat on your phone.</p>
         </article>
         <article class="trust-card">
-          <div class="trust-icon" aria-hidden="true">🛡️</div>
-          <h3>Only One Trusted Driver</h3>
-          <p>No unsigned `.exe` that triggers Windows virus warnings. PhoneMic uses only free, signed <strong>VB-Cable</strong>—installed once in 2 minutes.</p>
+          <h3>No PC Program From Us</h3>
+          <p>No custom installer from us. Micaroo uses only the signed <strong>VB-CABLE</strong> audio driver from VB-Audio, installed once on Windows.</p>
         </article>
         <article class="trust-card">
-          <div class="trust-icon" aria-hidden="true">🎚️</div>
-          <h3>Studio Controls Included</h3>
-          <p>Includes a green-to-red voice meter, 8-second Wi-Fi quality test, Push-to-Talk, Noise Gate, and battery-saving Dim Screen mode.</p>
+          <h3>Call Controls Included</h3>
+          <p>Clear enough for calls, not for music. Includes a green-to-red voice meter, 8-second test clip, Push-to-Talk, Noise Gate, and Dim Screen mode.</p>
         </article>
       </div>
     </section>
 
-    <!-- PROBLEM -> SOLUTION (PORTFOLIO STORY) -->
+    <!-- PROBLEM -> SOLUTION -->
     <section class="section container">
       <div class="story-grid">
         <div class="story-card story-problem">
@@ -123,17 +125,17 @@
           <h3>Desktop PCs rarely have a built-in mic.</h3>
           <ul>
             <li>Buying a USB mic takes time when you need to join a call right now.</li>
-            <li>Most phone-mic tools force installs on both your phone and PC, show ads, or bundle closed-source drivers.</li>
+            <li>Most phone-mic tools force installs on both your phone and PC, show ads, or require terminal commands.</li>
             <li>Web browsers block direct driver access, so normal websites cannot act as a real Windows microphone.</li>
           </ul>
         </div>
         <div class="story-card story-solution">
-          <span class="eyebrow">How PhoneMic Fixes It</span>
-          <h3>Zero-bloat web audio meets a signed virtual cable.</h3>
+          <span class="eyebrow">How Micaroo Fixes It</span>
+          <h3>Direct browser audio meets one audio driver.</h3>
           <ul>
-            <li><strong>WebRTC</strong> sends low-latency audio directly from Android Chrome to Windows Chrome over your local Wi-Fi.</li>
-            <li>Chrome's <strong>output routing</strong> sends that tab's audio straight into free <strong>VB-Cable</strong>, which Windows sees as a real mic.</li>
-            <li>Auto-detects VB-Cable, mutes speakers to stop echo screech, and runs 100% free on static GitHub Pages.</li>
+            <li><strong>WebRTC</strong> sends voice directly from Android Chrome to Windows Chrome over your local Wi-Fi (no STUN or TURN relays).</li>
+            <li>Chrome's <strong>output routing</strong> sends that tab's sound into <strong>VB-CABLE</strong>, which Windows sees as a real microphone.</li>
+            <li>Auto-detects VB-CABLE, hides the QR code after pairing, and mutes speakers to prevent echo screech.</li>
           </ul>
         </div>
       </div>
@@ -142,37 +144,38 @@
     <!-- FOOLPROOF SETUP GUIDE -->
     <section id="setup" class="section container">
       <div class="section-head">
-        <span class="eyebrow">Foolproof Setup</span>
-        <h2>Start talking in two simple parts</h2>
-        <p class="section-sub">Part 1 is done only once. After that, connecting takes 10 seconds.</p>
+        <span class="eyebrow">Step-by-Step Setup</span>
+        <h2>Set up once. Then connect with one scan.</h2>
+        <p class="section-sub">Part 1 requires an administrator install and one Windows restart. You only do it once.</p>
       </div>
 
       <div class="guide-grid">
         <div class="guide-card">
-          <div class="guide-badge">Part 1 · One-Time Only (2 Minutes)</div>
-          <h3>Install the free Windows audio cable</h3>
+          <div class="guide-badge">Part 1 · One-Time Only</div>
+          <h3>Install the VB-CABLE audio driver</h3>
           <ol class="steps-list">
-            <li>Download free <strong>VB-Cable</strong> from <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">vb-audio.com/Cable</a> (click the orange Windows button).</li>
+            <li>Download <strong>VB-CABLE</strong> from <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">vb-audio.com/Cable</a> (click the orange Windows button for <code>VBCABLE_Driver_Pack46.zip</code>).</li>
             <li>Right-click the downloaded ZIP file and click <strong>Extract All</strong>.</li>
             <li>Open the folder, right-click <code>VBCABLE_Setup_x64.exe</code>, and choose <strong>Run as administrator</strong>.</li>
             <li>Click <strong>Install Driver</strong>, then restart Windows once.</li>
+            <li><strong>Set your default speakers back:</strong> After restarting, Windows may switch your default speaker to <code>CABLE Input</code>. Click the taskbar speaker icon and switch back to your real speakers or headphones—otherwise YouTube, notifications, and other voices will go straight into your call.</li>
           </ol>
           <div class="tip-box">
-            <strong>Quick tip after restarting:</strong> Windows may switch your speakers to <code>CABLE Input</code>. If your PC has no sound, click the taskbar speaker icon and switch back to your normal speakers or headphones.
+            <strong>VB-CABLE licence notice:</strong> VB-CABLE is donationware made by VB-Audio. It is free to try. Please donate if you find it useful. Use at work requires a licence from VB-Audio. We are not connected to VB-Audio.
           </div>
         </div>
 
         <div class="guide-card">
-          <div class="guide-badge badge-green">Part 2 · Daily Use (10 Seconds)</div>
+          <div class="guide-badge badge-green">Part 2 · Daily Use</div>
           <h3>Scan QR and start talking</h3>
           <ol class="steps-list">
-            <li>Open <a href="./app.html">PhoneMic</a> in <strong>Windows Chrome or Edge</strong>. Confirm Step 2 shows green <strong>VB-Cable Ready</strong>.</li>
-            <li>Scan the QR code with your <strong>Android phone</strong> and tap <strong>Start Mic</strong>.</li>
-            <li>Speak and watch the <strong>green → yellow → red</strong> bars move. Optional: click <strong>Record 8s Test Clip</strong> to hear your mic quality.</li>
-            <li>In Google Meet, Zoom, Discord, or your avatar app, pick <strong>CABLE Output</strong> as your microphone. Done!</li>
+            <li>Open <a href="./app.html">Micaroo</a> in <strong>Windows Chrome or Edge</strong>. Click <strong>Check for VB-Cable</strong> and choose <strong>Allow while visiting the site</strong> so Chrome can read device names.</li>
+            <li>Scan the QR code with your <strong>Android phone</strong> in Chrome and tap <strong>Start Mic</strong>.</li>
+            <li>Speak and watch the <strong>green → yellow → red</strong> bars move. Optional: click <strong>Record 8s Test Clip</strong> to check your sound.</li>
+            <li>In Google Meet, Zoom, Discord, or your avatar app, choose <strong>CABLE Output</strong> as your microphone. Done.</li>
           </ol>
           <div class="guide-cta">
-            <a href="./app.html" class="btn btn-primary btn-full">Open PhoneMic Now →</a>
+            <a href="./app.html" class="btn btn-primary btn-full">Open Micaroo Now →</a>
           </div>
         </div>
       </div>
@@ -186,30 +189,31 @@
       </div>
       <div class="faq-list">
         <details class="faq-item" open>
-          <summary>Is any of my voice recorded or saved anywhere?</summary>
-          <p>No. Live audio streams peer-to-peer over your Wi-Fi. The optional 8-second test clip stays only in your browser's temporary memory (RAM) and vanishes the moment you close or refresh the tab.</p>
+          <summary>Is any of my voice recorded or stored?</summary>
+          <p>We do not record your voice. Your audio goes straight from your phone to your PC on your local Wi-Fi. The optional 8-second test stays in this tab and is removed when you close it. Note that apps you talk into—such as Zoom, Google Meet, or an AI avatar—may record you; Micaroo has no control over that. See our <a href="./privacy.html">Privacy Policy</a>.</p>
         </details>
         <details class="faq-item">
-          <summary>Why do I need VB-Cable on Windows?</summary>
-          <p>For security, web browsers cannot create a fake Windows microphone on their own. Free, signed VB-Cable bridges the audio from Chrome into Google Meet, Zoom, Discord, or any other Windows app.</p>
+          <summary>Why do I need VB-CABLE on Windows?</summary>
+          <p>For security, web browsers cannot create a fake Windows microphone on their own. VB-CABLE bridges the audio from Chrome into Google Meet, Zoom, Discord, or any other Windows app.</p>
         </details>
         <details class="faq-item">
           <summary>Why does the mic stop if I lock my phone screen?</summary>
-          <p>Android Chrome blocks every website from using the microphone when the screen is locked. Instead of pressing the power button, tap <strong>Dim Screen</strong> in PhoneMic to turn the screen pure black while keeping the mic alive. Need to check WhatsApp? Use Android <strong>Split Screen</strong>.</p>
+          <p>Android Chrome blocks every website from using the microphone when the screen is locked. Instead of pressing the power button, tap <strong>Dim Screen</strong> in Micaroo to darken the screen while keeping the mic alive. Need to check another app? Use Android <strong>Split Screen</strong>.</p>
         </details>
         <details class="faq-item">
           <summary>How do I prevent echo when talking to an AI avatar or on a call?</summary>
-          <p>Wear headphones on your PC for hands-free mode. If you use PC speakers, switch PhoneMic to <strong>Push-to-Talk</strong> mode or turn up the <strong>Noise Gate</strong> slider.</p>
+          <p>Wear headphones on your PC for hands-free mode. If you use PC speakers, switch Micaroo to <strong>Push-to-Talk</strong> mode or turn up the <strong>Noise Gate</strong> slider.</p>
         </details>
       </div>
     </section>
   </main>
 
   <footer class="footer container">
-    <p>PhoneMic — Built with zero bloat (vanilla HTML, CSS, ES Modules &amp; WebRTC). Free forever on GitHub Pages.</p>
+    <p>Copyright &copy; 2027 Luke Rayan. All rights reserved. Free to use on the official website; provided "as is", with no warranty.</p>
     <div class="footer-links">
       <a href="./app.html">Launch App</a>
-      <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">View Source on GitHub</a>
+      <a href="./privacy.html">Privacy Policy</a>
+      <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">GitHub</a>
     </div>
   </footer>
 </body>

@@ -3,11 +3,13 @@
  * PC creates a room peer; Android connects and sends its processed audio stream.
  */
 
-const PEER_PREFIX = 'phonemic-room-';
+const LAN_ONLY = { iceServers: [] };
+
+const PEER_PREFIX = 'micaroo-room-';
 
 function getPeerConstructor() {
   if (typeof window === 'undefined' || !window.Peer) {
-    throw new Error('PeerJS failed to load. Check your internet connection.');
+    throw new Error('PeerJS failed to load. Refresh the page and try again.');
   }
   return window.Peer;
 }
@@ -19,7 +21,7 @@ function getPeerConstructor() {
 export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect }) {
   const Peer = getPeerConstructor();
   const peerId = `${PEER_PREFIX}${roomId}`;
-  const peer = new Peer(peerId, { debug: 1 });
+  const peer = new Peer(peerId, { debug: 1, config: LAN_ONLY });
   let activeCall = null;
 
   peer.on('open', () => {
@@ -27,12 +29,22 @@ export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect
   });
 
   peer.on('call', (call) => {
-    if (activeCall) {
-      activeCall.close();
+    const live = activeCall?.peerConnection?.connectionState === 'connected';
+    if (live) {
+      call.close();
+      return;
     }
+    if (activeCall) activeCall.close();
     activeCall = call;
     onStatus('Phone connecting...', 'connecting');
     call.answer();
+    call.peerConnection?.addEventListener('connectionstatechange', () => {
+      const state = call.peerConnection?.connectionState;
+      if (call !== activeCall) return;
+      if (state === 'disconnected') onStatus('Phone connection is weak...', 'connecting');
+      if (state === 'connected') onStatus('Phone connected — receiving live audio', 'connected');
+      if (state === 'failed') call.close();
+    });
 
     call.on('stream', (remoteStream) => {
       onStatus('Phone connected — receiving live audio', 'connected');
@@ -40,14 +52,26 @@ export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect
     });
 
     call.on('close', () => {
+      if (call !== activeCall) return;
+      activeCall = null;
       onStatus('Phone disconnected. Scan QR to reconnect.', 'ready');
       onDisconnect();
     });
 
     call.on('error', (err) => {
+      if (call !== activeCall) return;
+      activeCall = null;
       onStatus(`Call error: ${err.message}`, 'error');
       onDisconnect();
     });
+  });
+
+  let retryMs = 1000;
+  peer.on('open', () => { retryMs = 1000; });
+  peer.on('disconnected', () => {
+    if (peer.destroyed) return;
+    setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, retryMs);
+    retryMs = Math.min(retryMs * 2, 30000);
   });
 
   peer.on('error', (err) => {
@@ -69,7 +93,7 @@ export function createReceiverSession({ roomId, onStatus, onStream, onDisconnect
 export function createSenderSession({ roomId, stream, onStatus }) {
   const Peer = getPeerConstructor();
   const targetPeerId = `${PEER_PREFIX}${roomId}`;
-  const peer = new Peer({ debug: 1 });
+  const peer = new Peer({ debug: 1, config: LAN_ONLY });
   let activeCall = null;
 
   peer.on('open', () => {
@@ -77,18 +101,17 @@ export function createSenderSession({ roomId, stream, onStatus }) {
     activeCall = peer.call(targetPeerId, stream);
 
     if (!activeCall) {
-      onStatus('Could not reach PC. Check the room code.', 'error');
+      onStatus('Could not reach PC. Scan the QR code again.', 'error');
       return;
     }
 
-    // PeerJS calls emit connected state on the underlying RTCPeerConnection
     const pc = activeCall.peerConnection;
     if (pc) {
       pc.addEventListener('connectionstatechange', () => {
         if (pc.connectionState === 'connected') {
           onStatus('LIVE — streaming to PC', 'connected');
         } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-          onStatus('Lost connection to PC. Tap Start Mic to retry.', 'error');
+          onStatus('Lost connection to PC. Check that both devices are on the same home Wi-Fi.', 'error');
         }
       });
     } else {

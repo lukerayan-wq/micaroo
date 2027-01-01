@@ -1,5 +1,5 @@
 /**
- * Main UI controller for PhoneMic (PC Receiver + Android Phone Sender).
+ * Main UI controller for Micaroo (PC Receiver + Android Phone Sender).
  */
 
 import {
@@ -8,23 +8,25 @@ import {
   isVbCableDevice,
   parseRoomIdFromSearch,
   pickPreferredVbCableId
-} from './audio-utils.js?v=2';
-import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=2';
-import { createMeter } from './meter-ui.js?v=2';
-import { createClipRecorder } from './recorder.js?v=2';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=2';
+} from './audio-utils.js?v=3';
+import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
+import { createMeter } from './meter-ui.js?v=3';
+import { createClipRecorder } from './recorder.js?v=3';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 
 const els = {
   modePcBtn: $('mode-pc-btn'),
   modePhoneBtn: $('mode-phone-btn'),
+  appBrandLogo: $('app-brand-logo'),
   pcView: $('pc-view'),
   phoneView: $('phone-view'),
 
   // PC elements
   pcStatus: $('pc-status'),
-  roomCodeDisplay: $('room-code-display'),
+  pairCard: $('pair-card'),
+  pairedNotice: $('paired-notice'),
   qrContainer: $('qr-container'),
   pairUrlInput: $('pair-url-input'),
   copyUrlBtn: $('copy-url-btn'),
@@ -42,7 +44,6 @@ const els = {
 
   // Phone elements
   phoneStatus: $('phone-status'),
-  phoneRoomInput: $('phone-room-input'),
   phoneStartBtn: $('phone-start-btn'),
   phoneMeter: $('phone-meter'),
   modeOpenRadio: $('mode-open'),
@@ -64,12 +65,14 @@ const phoneMeter = createMeter(els.phoneMeter, 16);
 let pcSession = null;
 let pcMonitor = null;
 let pcRemoteStream = null;
-let pcRoomId = generateRoomId(6);
+let pcRoomId = generateRoomId(16);
 
+let phoneRoomId = null;
 let phonePipeline = null;
 let phoneSession = null;
 let phoneMuted = false;
 let phoneWantedActive = false;
+let phoneStarting = false;
 let phoneReconnecting = false;
 let wakeLockSentinel = null;
 
@@ -88,9 +91,23 @@ function setPadLabel(btn, text) {
   }
 }
 
+function formatMicError(err) {
+  if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+    return 'Chrome blocked the mic. Tap the icon beside the address, then Permissions, then allow Microphone.';
+  }
+  if (err && err.name === 'NotFoundError') {
+    return 'No microphone found on this device.';
+  }
+  return `Mic error: ${err?.message || 'Could not open microphone.'}`;
+}
+
 // --- View Switching ---
 function showView(view) {
   const isPhone = view === 'phone';
+  document.body.classList.toggle('phone-mode', isPhone);
+  if (els.appBrandLogo) {
+    els.appBrandLogo.src = isPhone ? './micaroo-logo-on-dark.svg' : './micaroo-logo.svg';
+  }
   els.pcView.classList.toggle('hidden', isPhone);
   els.phoneView.classList.toggle('hidden', !isPhone);
   els.modePcBtn.classList.toggle('active', !isPhone);
@@ -121,12 +138,15 @@ async function populateOutputDevices(requestLabels = false) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
     return;
   }
+  let permissionBlocked = false;
   if (requestLabels && navigator.mediaDevices.getUserMedia) {
     try {
       const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
       tmp.getTracks().forEach((t) => t.stop());
-    } catch {
-      // Safe to ignore if PC has no mic yet
+    } catch (err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+        permissionBlocked = true;
+      }
     }
   }
   const devices = await navigator.mediaDevices.enumerateDevices();
@@ -138,7 +158,7 @@ async function populateOutputDevices(requestLabels = false) {
   outputs.forEach((dev, index) => {
     const opt = document.createElement('option');
     opt.value = dev.deviceId;
-    opt.textContent = dev.label || `Audio Output ${index + 1} (click Refresh)`;
+    opt.textContent = dev.label || `Audio Output ${index + 1} (click Check for VB-Cable)`;
     els.outputSelect.appendChild(opt);
   });
 
@@ -150,6 +170,14 @@ async function populateOutputDevices(requestLabels = false) {
   }
 
   await applyPcOutputRouting();
+
+  if (permissionBlocked) {
+    setStatus(
+      els.routingStatus,
+      'Chrome blocked device names. Click the icon beside the address bar, allow Microphone, then click Check for VB-Cable again.',
+      'error'
+    );
+  }
 }
 
 async function ensurePcAudioPlaying() {
@@ -162,7 +190,7 @@ async function ensurePcAudioPlaying() {
     if (isVbCable) {
       setStatus(els.routingStatus, 'VB-Cable Ready · CABLE Input', 'connected');
     } else {
-      setStatus(els.routingStatus, 'VB-Cable not detected · Click Refresh after install', 'connecting');
+      setStatus(els.routingStatus, 'VB-Cable not detected yet · Click Check for VB-Cable', 'ready');
     }
     return;
   }
@@ -188,7 +216,6 @@ async function applyPcOutputRouting() {
   const isVbCable = isVbCableDevice(label);
   const allowSpeakers = els.echoOverride.checked;
 
-  // Apply setSinkId BEFORE play() so audio routes directly to VB-Cable
   if (typeof els.pcAudioOut.setSinkId === 'function' && els.outputSelect.value) {
     try {
       await els.pcAudioOut.setSinkId(els.outputSelect.value);
@@ -201,7 +228,6 @@ async function applyPcOutputRouting() {
     return;
   }
 
-  // Anti-echo safety: mute live output unless VB-Cable is chosen or user overrides
   const shouldMute = !isVbCable && !allowSpeakers;
   els.pcAudioOut.muted = shouldMute;
   els.echoWarning.classList.toggle('hidden', !shouldMute);
@@ -243,8 +269,12 @@ async function sendTestBeepToOutput() {
   }, 900);
 }
 
+function setQrVisibility(paired) {
+  els.pairCard.classList.toggle('hidden', paired);
+  els.pairedNotice.classList.toggle('hidden', !paired);
+}
+
 function initPcReceiver() {
-  els.roomCodeDisplay.textContent = pcRoomId;
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   const pairUrl = buildRoomUrl(baseUrl, pcRoomId);
   els.pairUrlInput.value = pairUrl;
@@ -258,6 +288,7 @@ function initPcReceiver() {
       onStatus: (msg, type) => setStatus(els.pcStatus, msg, type),
       onStream: async (remoteStream) => {
         pcRemoteStream = remoteStream;
+        setQrVisibility(true);
         els.pcAudioOut.srcObject = remoteStream;
         await applyPcOutputRouting();
 
@@ -267,6 +298,7 @@ function initPcReceiver() {
       },
       onDisconnect: () => {
         pcRemoteStream = null;
+        setQrVisibility(false);
         els.pcAudioOut.srcObject = null;
         if (pcMonitor) pcMonitor.stop();
         pcMeter.reset();
@@ -336,13 +368,21 @@ function isPhoneStreamHealthy() {
 }
 
 async function startPhoneMic() {
-  const roomId = els.phoneRoomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (roomId.length < 4) {
-    setStatus(els.phoneStatus, 'Enter a valid room code from your PC.', 'error');
+  if (phoneStarting) return;
+  phoneStarting = true;
+  try {
+    await openPhoneMic();
+  } finally {
+    phoneStarting = false;
+  }
+}
+
+async function openPhoneMic() {
+  if (!phoneRoomId || phoneRoomId.length < 4) {
+    setStatus(els.phoneStatus, 'Scan the QR code on your PC (or open the Copy link) to connect.', 'error');
     return;
   }
 
-  // Clean up any stale session before starting fresh
   if (phoneSession) {
     phoneSession.destroy();
     phoneSession = null;
@@ -375,7 +415,7 @@ async function startPhoneMic() {
     await requestWakeLock();
 
     phoneSession = createSenderSession({
-      roomId,
+      roomId: phoneRoomId,
       stream: phonePipeline.outputStream,
       onStatus: (msg, type) => setStatus(els.phoneStatus, msg, type)
     });
@@ -383,8 +423,8 @@ async function startPhoneMic() {
     els.phoneStartBtn.textContent = 'Stop Mic';
     els.phoneStartBtn.classList.add('btn-danger');
   } catch (err) {
-    setStatus(els.phoneStatus, `Mic error: ${err.message}`, 'error');
     stopPhoneMic();
+    setStatus(els.phoneStatus, formatMicError(err), 'error');
   }
 }
 
@@ -535,11 +575,13 @@ els.phoneRecordBtn.addEventListener('click', () => {
 });
 
 // --- Boot ---
-const incomingRoom = parseRoomIdFromSearch(window.location.search);
+const incomingRoom = parseRoomIdFromSearch(window.location.hash || window.location.search);
 if (incomingRoom) {
-  els.phoneRoomInput.value = incomingRoom;
+  phoneRoomId = incomingRoom;
   showView('phone');
 } else {
+  els.phoneStartBtn.disabled = true;
+  setStatus(els.phoneStatus, 'Scan the QR code on your PC (or open the Copy link) to connect.', 'ready');
   showView('pc');
 }
 phoneMeter.setGateMarker(Number(els.gateSlider.value) / 100);

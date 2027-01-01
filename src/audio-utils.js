@@ -11,33 +11,29 @@ const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  * @returns {string}
  */
 export function generateRoomId(length = 6) {
-  let result = '';
-  for (let i = 0; i < length; i += 1) {
-    const idx = Math.floor(Math.random() * ROOM_ALPHABET.length);
-    result += ROOM_ALPHABET[idx];
-  }
-  return result;
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, (b) => ROOM_ALPHABET[b % 32]).join('');
 }
 
 /**
- * Builds the phone pairing URL with the room query parameter.
+ * Builds the phone pairing URL with the room hash fragment (never sent to servers or analytics).
  * @param {string} baseUrl
  * @param {string} roomId
  * @returns {string}
  */
 export function buildRoomUrl(baseUrl, roomId) {
   const url = new URL(baseUrl);
-  url.searchParams.set('room', roomId.trim().toUpperCase());
+  url.hash = `room=${roomId.trim().toUpperCase()}`;
   return url.toString();
 }
 
 /**
- * Extracts a normalized room ID from a URL search string (e.g. "?room=AB12CD").
+ * Extracts a normalized room ID from a URL hash or search string (e.g. "#room=AB12CD").
  * @param {string} search
  * @returns {string | null}
  */
 export function parseRoomIdFromSearch(search) {
-  const params = new URLSearchParams(search);
+  const params = new URLSearchParams(search.replace(/^[#?]/, ''));
   const raw = params.get('room');
   if (!raw) return null;
   const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -124,7 +120,7 @@ export function computeEffectiveGain({ mode, muted, pttPressed, gateOpen }) {
 export function isVbCableDevice(label) {
   if (!label) return false;
   const lower = label.toLowerCase();
-  return lower.includes('cable input') || lower.includes('vb-audio');
+  return lower.includes('vb-audio virtual cable') || /(^|- )cable input/.test(lower);
 }
 
 /**

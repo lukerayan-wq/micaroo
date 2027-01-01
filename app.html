@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhoneMic — Studio Wi-Fi Mic for Windows</title>
-  <link rel="stylesheet" href="./styles.css?v=3" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=2"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Micaroo — Your mic is already in your pocket</title>
+  <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
+  <script src="./vendor/peerjs.min.js" defer></script>
+  <script src="./vendor/qrcode.min.js" defer></script>
+  <script type="module" src="./src/app.js?v=4"></script>
 </head>
 <body>
   <main class="app-shell">
     <header class="app-header">
       <div class="brand">
-        <a href="./index.html" class="brand-link" title="Back to Setup Guide">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <h1>PhoneMic</h1>
+        <a href="./index.html" class="brand-link" title="Back to Micaroo Home">
+          <img id="app-brand-logo" src="./micaroo-logo.svg" alt="Micaroo" class="brand-logo" />
         </a>
         <a href="./index.html#setup" class="guide-chip">Setup Guide</a>
       </div>
@@ -29,16 +30,12 @@
     <section id="pc-view" class="panel">
       <div id="pc-status" class="status-pill status-ready">Starting receiver...</div>
 
-      <div class="card pair-card">
+      <div id="pair-card" class="card pair-card">
         <div class="pair-info">
           <span class="step-tag">Step 1</span>
           <h2>Scan QR on Android</h2>
-          <p class="hint">Open Chrome on Android and scan this code. No phone app needed.</p>
-          <div class="room-badge">
-            <span class="room-label">Room Code</span>
-            <strong id="room-code-display">------</strong>
-          </div>
-          <div class="inline-row">
+          <p class="hint">Open Chrome on Android and scan this code. No phone app to install. Keep this link private.</p>
+          <div class="inline-row" style="margin-top: 12px;">
             <input id="pair-url-input" type="text" readonly aria-label="Pairing URL" />
             <button id="copy-url-btn" class="btn btn-secondary" type="button">Copy</button>
           </div>
@@ -48,22 +45,32 @@
         </div>
       </div>
 
+      <div id="paired-notice" class="card hidden">
+        <span class="step-tag">Step 1 · Connected</span>
+        <h2>Phone paired</h2>
+        <p class="hint">QR code and pairing link are hidden while your phone is live so nobody else can take over your mic.</p>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <div>
             <span class="step-tag">Step 2</span>
             <h2>Windows Virtual Mic</h2>
           </div>
-          <button id="refresh-outputs-btn" class="btn btn-ghost" type="button">Refresh</button>
+          <button id="refresh-outputs-btn" class="btn btn-secondary" type="button">Check for VB-Cable</button>
         </div>
 
-        <div class="inline-row" style="margin-top: 8px;">
+        <p class="hint">
+          Chrome will ask to use your microphone. We need this only to see the names of your audio devices. We do not record. Choose <strong>Allow while visiting the site</strong>.
+        </p>
+
+        <div class="inline-row" style="margin-top: 10px;">
           <div id="routing-status" class="status-pill status-ready" style="flex: 1;">Checking VB-Cable...</div>
           <button id="enable-audio-btn" class="btn btn-primary hidden" type="button">Enable Audio</button>
         </div>
 
         <p id="echo-warning" class="warning-box hidden">
-          Output muted to prevent speaker echo. Install free <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">VB-Cable</a>, restart Windows once, and click <strong>Refresh</strong>.
+          Output muted to prevent speaker echo. Install <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">VB-CABLE</a>, restart Windows once, set your default speakers back, then click <strong>Check for VB-Cable</strong>.
         </p>
 
         <details class="advanced-drawer">
@@ -77,9 +84,13 @@
               <input id="echo-override" type="checkbox" />
               <span>Allow speaker output (check only if wearing headphones)</span>
             </label>
-            <p class="hint">In Google Meet, Zoom, or your avatar app, pick <strong>CABLE Output</strong> as your microphone.</p>
+            <p class="hint">In Google Meet, Zoom, or your avatar app, choose <strong>CABLE Output</strong> as your microphone.</p>
           </div>
         </details>
+
+        <p class="hint">
+          VB-CABLE is donationware made by VB-Audio. It is free to try. Please donate if you find it useful. Use at work requires a licence from VB-Audio. We are not connected to VB-Audio.
+        </p>
 
         <audio id="pc-audio-out" autoplay playsinline></audio>
       </div>
@@ -92,11 +103,14 @@
           <button id="pc-record-btn" class="btn btn-primary" type="button" disabled>Record 8s Test Clip</button>
           <audio id="pc-playback" class="hidden" controls></audio>
         </div>
-        <p class="hint">Playback uses your normal speakers so you can check exact Wi-Fi mic quality.</p>
+        <p class="hint">We do not record your voice. The optional 8-second test stays in this tab and is removed when you close it.</p>
       </div>
 
       <footer class="privacy-note">
-        100% peer-to-peer over Wi-Fi · Zero audio stored on any server or disk.
+        Your voice goes straight from your phone to your PC. To connect, your browser shares its IP address with PeerJS.
+        · <a href="./privacy.html">Privacy Policy</a>
+        <br />
+        Copyright &copy; 2027 Luke Rayan. All rights reserved.
       </footer>
     </section>
 
@@ -105,10 +119,7 @@
       <div id="phone-status" class="status-pill status-ready">Ready. Tap Start Mic to connect.</div>
 
       <div class="card">
-        <div class="inline-row">
-          <input id="phone-room-input" type="text" placeholder="Room code (e.g. AB12CD)" maxlength="8" autocomplete="off" />
-          <button id="phone-start-btn" class="btn btn-primary" type="button">Start Mic</button>
-        </div>
+        <button id="phone-start-btn" class="btn btn-primary btn-full" style="margin-top: 0;" type="button">Start Mic</button>
       </div>
 
       <div class="card mic-stage">
@@ -125,11 +136,11 @@
 
         <div class="pad-wrap">
           <button id="mute-btn" class="studio-pad" type="button" disabled>
-            <span class="pad-icon" aria-hidden="true">🎙️</span>
+            <img src="./micaroo-symbol.svg" alt="" class="pad-icon" aria-hidden="true" />
             <span class="pad-label">Mic Off</span>
           </button>
           <button id="ptt-btn" class="studio-pad studio-pad-ptt hidden" type="button" disabled>
-            <span class="pad-icon" aria-hidden="true">🎙️</span>
+            <img src="./micaroo-symbol.svg" alt="" class="pad-icon" aria-hidden="true" />
             <span class="pad-label">HOLD TO TALK</span>
           </button>
         </div>
@@ -162,7 +173,9 @@
       </details>
 
       <footer class="privacy-note">
-        Auto-reconnects when you return to Chrome · Zero audio stored.
+        We do not record your voice. <a href="./privacy.html">Privacy Policy</a>
+        <br />
+        Copyright &copy; 2027 Luke Rayan. All rights reserved.
       </footer>
     </section>
   </main>
