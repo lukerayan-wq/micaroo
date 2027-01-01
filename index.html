@@ -7,8 +7,8 @@
   <meta name="description" content="Turn your phone into a PC mic. No phone app to install. One-time PC setup needed." />
   <meta property="og:title" content="Micaroo: your mic is already in your pocket" />
   <meta property="og:description" content="Turn your phone into a PC mic. No phone app to install. One-time PC setup needed." />
-  <meta property="og:image" content="https://lukerayan-wq.github.io/phonemic/micaroo-share.png" />
-  <meta property="og:url" content="https://lukerayan-wq.github.io/phonemic/" />
+  <meta property="og:image" content="https://lukerayan-wq.github.io/micaroo/micaroo-share.png" />
+  <meta property="og:url" content="https://lukerayan-wq.github.io/micaroo/" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
@@ -47,11 +47,11 @@
         <span class="pill">Free to use · No phone app · We do not record your voice</span>
         <h1>Your mic is already in your pocket.</h1>
         <p class="lead">
-          Turn your phone into a PC mic. No phone app to install.
+          Turn your Android phone into a Windows PC mic. No phone app to install.
           No program from us on your PC. Just a web page and one audio driver from VB-Audio.
         </p>
         <p class="req-note">
-          <strong>You need:</strong> a Windows PC, an Android phone, the same Wi-Fi, and one restart.
+          <strong>You need:</strong> a Windows PC, an Android phone, Wi-Fi (or PC Mobile Hotspot / mobile data), and one restart.
         </p>
         <div id="hero-cta" class="hero-cta">
           <a href="#setup" class="btn btn-primary btn-lg">Set up my PC</a>
@@ -80,11 +80,11 @@
       <div class="trust-grid">
         <article class="trust-card">
           <h3>We Cannot Hear You</h3>
-          <p>Your voice goes straight from your phone to your PC when your network allows it. If blocked, your browser uses an encrypted PeerJS relay that cannot hear your voice.</p>
+          <p>Your voice goes straight from your phone to your PC. It does not pass through a relay server. To connect, your browser shares its IP address with PeerJS and Google.</p>
         </article>
         <article class="trust-card">
           <h3>No Phone App to Install</h3>
-          <p>Open Android Chrome, scan the QR code, and tap Start Mic. No Play Store download, no ads, and no background bloat on your phone.</p>
+          <p>Open Android Chrome, scan the QR code, and tap the orange circle to start. No Play Store download, no ads, and no background bloat on your phone.</p>
         </article>
         <article class="trust-card">
           <h3>No PC Program From Us</h3>
@@ -92,7 +92,7 @@
         </article>
         <article class="trust-card">
           <h3>Call Controls Included</h3>
-          <p>Clear enough for calls, not for music. Includes a green-to-red voice meter, 8-second test clip, Push-to-Talk, Noise Gate, and Dim Screen mode.</p>
+          <p>Clear enough for calls, not for music. Includes a green-to-red voice meter, 8-second test clip, Push-to-Talk, Noise Gate, and Darken screen mode.</p>
         </article>
       </div>
     </section>
@@ -110,6 +110,7 @@
           <div class="guide-badge">Part 1 · One-Time Only</div>
           <h3>Install the VB-CABLE audio driver</h3>
           <ol class="steps-list">
+            <li><strong>Bookmark this page first</strong> so you can jump straight back to <a href="#part2">Part 2</a> after restarting Windows.</li>
             <li>Download <strong>VB-CABLE</strong> from <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">vb-audio.com/Cable</a> (click the orange Windows button for <code>VBCABLE_Driver_Pack46.zip</code>).</li>
             <li>Right-click the downloaded ZIP file and click <strong>Extract All</strong>.</li>
             <li>Open the folder, right-click <code>VBCABLE_Setup_x64.exe</code>, and choose <strong>Run as administrator</strong>.</li>
@@ -121,13 +122,14 @@
           </div>
         </div>
 
-        <div class="guide-card">
+        <div id="part2" class="guide-card">
           <div class="guide-badge badge-green">Part 2 · Daily Use</div>
           <h3>Scan QR and start talking</h3>
           <ol class="steps-list">
             <li>Open <a href="./app.html">Micaroo</a> in <strong>Windows Chrome or Edge</strong>. Click <strong>Check for VB-CABLE</strong> and choose <strong>Allow while visiting the site</strong> so Chrome can read device names.</li>
-            <li>Scan the QR code with your <strong>Android phone</strong> in Chrome and tap <strong>Start Mic</strong>.</li>
-            <li>Speak and watch the <strong>green → yellow → red</strong> bars move. Optional: click <strong>Record 8s Test Clip</strong> to check your sound.</li>
+            <li>Scan the QR code with your <strong>Android phone</strong> in Chrome and tap the orange circle (<strong>Tap to start</strong>).</li>
+            <li>Keep your phone screen open—do not lock it. Use <strong>Darken screen, keep mic on</strong> to save battery, or Android <strong>Split Screen</strong> if you need another app.</li>
+            <li>Speak and watch the <strong>green → yellow → red</strong> bars move. Optional: open <strong>Test my sound</strong> to record an 8-second test clip.</li>
             <li>In Google Meet, Zoom, Discord, or your avatar app, choose <strong>CABLE Output</strong> as your microphone. Done.</li>
           </ol>
           <div class="guide-cta">
@@ -146,7 +148,11 @@
       <div class="faq-list">
         <details class="faq-item" open>
           <summary>Is any of my voice recorded or stored?</summary>
-          <p>We do not record your voice. Your voice goes straight from your phone to your PC when your network allows it. If your router or firewall blocks a direct link, your browser uses an encrypted PeerJS relay that cannot hear your voice. The optional 8-second test stays in this tab and is removed when you close it. Note that apps you talk into—such as Zoom, Google Meet, or an AI avatar—may record you; Micaroo has no control over that. See our <a href="./privacy.html">Privacy Policy</a>.</p>
+          <p>We do not record your voice. Your voice goes straight from your phone to your PC. It does not pass through a relay server. To connect, your browser shares its IP address with PeerJS and Google. The optional 8-second test stays in this tab and is removed when you close it. Note that apps you talk into—such as Zoom, Google Meet, or an AI avatar—may record you; Micaroo has no control over that. See our <a href="./privacy.html">Privacy Policy</a>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What if my home Wi-Fi will not connect?</summary>
+          <p>Some home mesh routers, office networks, or hotel Wi-Fi block direct device-to-device audio. You have two quick backups: (1) Turn on <strong>Windows Mobile Hotspot</strong> on your PC (<code>Settings → Network &amp; internet → Mobile hotspot</code>) and connect your phone directly to it—uses zero mobile data. (2) Or switch your phone to <strong>mobile data</strong> (~40 MB per hour of talking).</p>
         </details>
         <details class="faq-item">
           <summary>Why do I need VB-CABLE on Windows?</summary>
@@ -154,7 +160,7 @@
         </details>
         <details class="faq-item">
           <summary>Why does the mic stop if I lock my phone screen?</summary>
-          <p>Android Chrome blocks every website from using the microphone when the screen is locked. Instead of pressing the power button, tap <strong>Dim Screen</strong> in Micaroo to darken the screen while keeping the mic alive. Need to check another app? Use Android <strong>Split Screen</strong>.</p>
+          <p>Android Chrome blocks every website from using the microphone when the screen is locked. Instead of pressing the power button, tap <strong>Darken screen, keep mic on</strong> in Micaroo to darken the screen while keeping the mic alive. Need to check another app? Use Android <strong>Split Screen</strong>.</p>
         </details>
         <details class="faq-item">
           <summary>How do I prevent echo when talking to an AI avatar or on a call?</summary>
@@ -169,7 +175,7 @@
     <div class="footer-links">
       <a href="./app.html">Open Micaroo</a>
       <a href="./privacy.html">Privacy Policy</a>
-      <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/lukerayan-wq/micaroo" target="_blank" rel="noopener">GitHub</a>
     </div>
   </footer>
 </body>
