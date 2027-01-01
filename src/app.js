@@ -11,10 +11,16 @@ import {
   parseRoomIdFromSearch,
   pickPreferredVbCableId
 } from './audio-utils.js?v=4';
+import {
+  canAutoRetry,
+  formatConnectionFailure,
+  getPhonePadState,
+  shouldReconnectOnVisible
+} from './connection-state.js?v=1';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=5';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,6 +47,7 @@ const els = {
   routingStatus: $('routing-status'),
   enableAudioBtn: $('enable-audio-btn'),
   testBeepBtn: $('test-beep-btn'),
+  pcDiagText: $('pc-diag-text'),
   echoOverride: $('echo-override'),
   echoWarning: $('echo-warning'),
   pcAudioOut: $('pc-audio-out'),
@@ -103,6 +110,9 @@ let phoneRoomId = null;
 let phonePipeline = null;
 let phoneSession = null;
 let phoneMuted = false;
+let phoneConnectionState = 'idle';
+let phoneAutoRetryCount = 0;
+let phoneRetryTimer = null;
 let phoneWantedActive = false;
 let phoneStarting = false;
 let phoneReconnecting = false;
@@ -311,6 +321,8 @@ async function ensurePcAudioPlaying() {
     els.enableAudioBtn.classList.add('hidden');
     if (els.pcAudioOut.muted) {
       setStatus(els.routingStatus, 'Output muted — select CABLE Input in Advanced', 'connecting');
+    } else if (!phoneLive) {
+      setStatus(els.routingStatus, 'Connecting audio path...', 'connecting');
     } else {
       setStatus(els.routingStatus, `Routing LIVE → ${isVbCable ? 'CABLE Input' : label}`, 'connected');
     }
@@ -421,6 +433,7 @@ function initPcReceiver() {
         phoneLive = true;
         pcCallActive = true;
         step2Expanded = false;
+        ensurePcAudioPlaying().catch(() => {});
         renderPcSteps();
       },
       onDisconnect: () => {
@@ -434,6 +447,11 @@ function initPcReceiver() {
         els.pcRecordBtn.disabled = true;
         ensurePcAudioPlaying().catch(() => {});
         renderPcSteps();
+      },
+      onDiagnostics: (diag) => {
+        if (!els.pcDiagText) return;
+        const cands = diag.candidateTypes.length ? diag.candidateTypes.join(', ') : 'none yet';
+        els.pcDiagText.textContent = `State: ${diag.connectionState} · ICE: ${diag.iceConnectionState} · Paths: ${cands}`;
       }
     });
   } catch (err) {
@@ -482,14 +500,21 @@ function syncPhoneControls() {
 }
 
 function updateMutePadVisual() {
-  if (!phonePipeline) {
-    els.muteBtn.classList.remove('pad-live', 'pad-muted');
-    setPadLabel(els.muteBtn, 'Mic Off');
-    return;
+  const mode = els.modePttRadio.checked ? 'ptt' : 'open';
+  const pad = getPhonePadState({
+    state: phoneConnectionState,
+    mode,
+    muted: phoneMuted
+  });
+
+  els.muteBtn.classList.toggle('pad-live', pad.tone === 'live');
+  els.muteBtn.classList.toggle('pad-muted', pad.tone === 'muted');
+  els.muteBtn.disabled = !pad.interactive;
+  els.pttBtn.disabled = !pad.interactive;
+  setPadLabel(els.muteBtn, pad.label);
+  if (mode === 'ptt') {
+    setPadLabel(els.pttBtn, pad.interactive ? 'Hold to Talk' : pad.label);
   }
-  els.muteBtn.classList.toggle('pad-live', !phoneMuted);
-  els.muteBtn.classList.toggle('pad-muted', phoneMuted);
-  setPadLabel(els.muteBtn, phoneMuted ? 'Muted' : 'Mic Live');
 }
 
 function isPhoneStreamHealthy() {
@@ -498,8 +523,19 @@ function isPhoneStreamHealthy() {
   return tracks.length > 0 && tracks.every((t) => t.readyState === 'live');
 }
 
-async function startPhoneMic() {
+function clearPhoneRetryTimer() {
+  if (phoneRetryTimer !== null) {
+    clearTimeout(phoneRetryTimer);
+    phoneRetryTimer = null;
+  }
+}
+
+async function startPhoneMic({ isAutoRetry = false } = {}) {
   if (phoneStarting) return;
+  clearPhoneRetryTimer();
+  if (!isAutoRetry) {
+    phoneAutoRetryCount = 0;
+  }
   phoneStarting = true;
   try {
     await openPhoneMic();
@@ -525,6 +561,8 @@ async function openPhoneMic() {
 
   try {
     phoneWantedActive = true;
+    phoneConnectionState = 'connecting';
+    updateMutePadVisual();
     setStatus(els.phoneStatus, 'Opening phone microphone...', 'connecting');
     const gateThreshold = Number(els.gateSlider.value) / 100;
     phoneMeter.setGateMarker(gateThreshold);
@@ -537,8 +575,6 @@ async function openPhoneMic() {
     });
 
     phoneMuted = false;
-    els.muteBtn.disabled = false;
-    els.pttBtn.disabled = false;
     els.dimScreenBtn.disabled = false;
     els.phoneRecordBtn.disabled = false;
     updateMutePadVisual();
@@ -548,19 +584,66 @@ async function openPhoneMic() {
     phoneSession = createSenderSession({
       roomId: phoneRoomId,
       stream: phonePipeline.outputStream,
-      onStatus: (msg, type) => setStatus(els.phoneStatus, msg, type)
+      onStatus: (msg, type) => setStatus(els.phoneStatus, msg, type),
+      onStateChange: (nextState) => {
+        phoneConnectionState = nextState;
+        if (nextState === 'connected') {
+          phoneAutoRetryCount = 0;
+        }
+        updateMutePadVisual();
+      },
+      onFailure: (info) => {
+        const canRetry =
+          info.errorType !== 'peer-unavailable' &&
+          canAutoRetry({
+            wantedActive: phoneWantedActive,
+            isVisible: document.visibilityState === 'visible',
+            retryCount: phoneAutoRetryCount,
+            maxRetries: 2
+          });
+
+        if (canRetry) {
+          phoneAutoRetryCount += 1;
+          phoneConnectionState = 'connecting';
+          updateMutePadVisual();
+          setStatus(
+            els.phoneStatus,
+            `Connection dropped — retrying (${phoneAutoRetryCount}/2)...`,
+            'connecting'
+          );
+          const delayMs = phoneAutoRetryCount * 2000;
+          phoneRetryTimer = setTimeout(() => {
+            if (phoneWantedActive) {
+              startPhoneMic({ isAutoRetry: true });
+            }
+          }, delayMs);
+          return;
+        }
+
+        const errMsg = formatConnectionFailure(info);
+        const hiddenDrop =
+          document.visibilityState !== 'visible' &&
+          phoneWantedActive &&
+          info.errorType !== 'peer-unavailable';
+        stopPhoneMic({ failed: true, keepWantedActive: hiddenDrop });
+        setStatus(els.phoneStatus, errMsg, 'error');
+      }
     });
 
     els.phoneStartBtn.textContent = 'Stop Mic';
     els.phoneStartBtn.classList.add('btn-danger');
   } catch (err) {
-    stopPhoneMic();
+    stopPhoneMic({ failed: true });
     setStatus(els.phoneStatus, formatMicError(err), 'error');
   }
 }
 
-function stopPhoneMic() {
-  phoneWantedActive = false;
+function stopPhoneMic({ failed = false, keepWantedActive = false } = {}) {
+  clearPhoneRetryTimer();
+  if (!keepWantedActive) {
+    phoneWantedActive = false;
+  }
+  phoneConnectionState = failed ? 'failed' : 'idle';
   els.dimOverlay.classList.add('hidden');
   if (phoneSession) {
     phoneSession.destroy();
@@ -572,24 +655,29 @@ function stopPhoneMic() {
   }
   releaseWakeLock();
   phoneMeter.reset();
-  els.phoneStartBtn.textContent = 'Start Mic';
+  els.phoneStartBtn.textContent = failed ? 'Try again' : 'Start Mic';
   els.phoneStartBtn.classList.remove('btn-danger');
-  els.muteBtn.disabled = true;
-  els.pttBtn.disabled = true;
   els.dimScreenBtn.disabled = true;
   els.phoneRecordBtn.disabled = true;
   updateMutePadVisual();
-  setStatus(els.phoneStatus, 'Mic stopped. Tap Start Mic to connect.', 'ready');
+  if (!failed) {
+    setStatus(els.phoneStatus, 'Mic stopped. Tap Start Mic to connect.', 'ready');
+  }
 }
 
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !phoneWantedActive) return;
   await requestWakeLock();
-  if (!isPhoneStreamHealthy() && !phoneReconnecting) {
+  const needsReconnect = shouldReconnectOnVisible({
+    wantedActive: phoneWantedActive,
+    streamHealthy: isPhoneStreamHealthy(),
+    connectionState: phoneConnectionState
+  });
+  if (needsReconnect && !phoneReconnecting) {
     phoneReconnecting = true;
-    setStatus(els.phoneStatus, 'Reconnecting mic...', 'connecting');
+    setStatus(els.phoneStatus, 'Reconnecting to PC...', 'connecting');
     try {
-      await startPhoneMic();
+      await startPhoneMic({ isAutoRetry: true });
     } finally {
       phoneReconnecting = false;
     }

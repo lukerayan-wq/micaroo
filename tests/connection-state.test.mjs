@@ -7,7 +7,7 @@ import {
   formatConnectionFailure,
   getPhonePadState,
   shouldReconnectOnVisible
-} from './src/connection-state.js';
+} from '../src/connection-state.js';
 
 test('classifyCandidateType distinguishes host-ip, host-mdns, srflx, and relay without storing IPs', () => {
   assert.equal(classifyCandidateType('candidate:1 1 udp 2122260223 192.168.1.42 54321 typ host'), 'host-ip');

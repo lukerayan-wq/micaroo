@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./styles.css?v=8" />
   <script src="./vendor/peerjs.min.js" defer></script>
   <script src="./vendor/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=7"></script>
+  <script type="module" src="./src/app.js?v=9"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -80,6 +80,7 @@
                 <input id="echo-override" type="checkbox" />
                 <span>Allow speaker output (check only if wearing headphones)</span>
               </label>
+              <p id="pc-diag-text" class="hint">Connection details: waiting for phone...</p>
             </div>
           </details>
 
@@ -156,7 +157,7 @@
       </div>
 
       <footer class="privacy-note">
-        Your voice goes straight from your phone to your PC. It does not pass through a relay server. To connect, your browser shares its IP address with PeerJS and Google.
+        Your voice goes straight from your phone to your PC when your network allows it. If blocked, it uses an encrypted PeerJS relay that cannot hear your voice.
         · <a href="./privacy.html">Privacy Policy</a>
         <br />
         Copyright &copy; 2027 Luke Rayan. All rights reserved.

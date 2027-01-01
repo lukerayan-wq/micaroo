@@ -4,13 +4,14 @@
 
 ## Short Version
 We do not receive, record, or store your voice.
-Your audio goes straight from your phone to your PC (TURN relay servers are turned off).
+Your audio goes straight from your phone to your PC whenever your network allows it.
+If your router or firewall blocks a direct link, your browser uses an encrypted PeerJS relay server that cannot hear or decrypt your voice.
 The optional 8-second test clip stays in your browser tab and is removed when you close or refresh the tab.
 
 ## What Services Can See
 | Service | What it can see | Can it hear audio? |
 | :--- | :--- | :--- |
-| PeerJS signalling server (`0.peerjs.com`) | IP addresses, temporary room code, connection details, time | No in normal use. A compromised server could attempt a man-in-the-middle attack. |
+| PeerJS signalling & encrypted relay (`0.peerjs.com`) | IP addresses, temporary room code, connection details, and encrypted audio packets only if direct Wi-Fi is blocked | No (end-to-end encrypted). A compromised signalling server could attempt a man-in-the-middle attack. |
 | Google STUN server (`stun.l.google.com`) | IP address only (helps your phone and PC find each other) | No (never relays audio) |
 | GitHub Pages (hosting) | IP address, pages visited (room codes stay after `#` and are not sent to GitHub) | No |
 

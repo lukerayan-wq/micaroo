@@ -37,7 +37,7 @@ Turn your phone into a PC mic. No phone app to install.
 
 ## Your privacy
 
-We do not record your voice. Your voice goes straight from your phone to your PC. It does not pass through a relay server. To connect, your browser shares its IP address with PeerJS and Google. Read the [privacy policy](https://lukerayan-wq.github.io/micaroo/privacy.html).
+We do not record your voice. Your voice goes straight from your phone to your PC when your network allows it. If your router or firewall blocks a direct link, your browser uses an encrypted PeerJS relay that cannot hear your voice. Read the [privacy policy](https://lukerayan-wq.github.io/micaroo/privacy.html).
 
 <details>
 <summary><b>Full setup steps</b></summary>
