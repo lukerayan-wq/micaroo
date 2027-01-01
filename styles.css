@@ -81,6 +81,7 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -626,6 +627,25 @@ audio[controls] {
   height: 8px;
   border-radius: 50%;
   background: var(--live-green);
+}
+
+.phone-visitor-card {
+  text-align: center;
+  border: 2px solid var(--navy);
+  padding: 24px 20px;
+}
+
+.phone-visitor-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.phone-visitor-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
 }
 
 .hidden {

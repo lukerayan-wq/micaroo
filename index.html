@@ -4,17 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Micaroo — Your mic is already in your pocket.</title>
-  <meta name="description" content="Turn your phone into a PC mic. No phone app to install. One-time setup needed on your PC. Free to use." />
+  <meta name="description" content="Turn your phone into a PC mic. No phone app to install. One-time PC setup needed." />
+  <meta property="og:title" content="Micaroo: your mic is already in your pocket" />
+  <meta property="og:description" content="Turn your phone into a PC mic. No phone app to install. One-time PC setup needed." />
+  <meta property="og:image" content="https://lukerayan-wq.github.io/phonemic/micaroo-share.png" />
+  <meta property="og:url" content="https://lukerayan-wq.github.io/phonemic/" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
   <script>
-    // Preserve backward compatibility if someone opens an older link pointing to /?room=... or /#room=...
+    // Preserve backward compatibility if someone opens a link pointing to /?room=... or /#room=...
     if (window.location.hash.indexOf('room=') !== -1) {
       window.location.replace('./app.html' + window.location.hash);
     } else if (window.location.search.indexOf('room=') !== -1) {
       window.location.replace('./app.html#' + window.location.search.replace(/^\?/, ''));
     }
   </script>
-  <link rel="stylesheet" href="./landing.css?v=3" />
+  <link rel="stylesheet" href="./landing.css?v=4" />
+  <script src="./micaroo-story.js" defer></script>
+  <script type="module" src="./src/landing.js?v=1"></script>
 </head>
 <body>
   <header class="nav-wrap">
@@ -27,7 +35,7 @@
         <a href="#setup">Setup Guide</a>
         <a href="#faq">FAQ</a>
         <a href="./privacy.html">Privacy</a>
-        <a href="./app.html" class="btn btn-primary btn-sm">Launch App</a>
+        <a href="./app.html" class="btn btn-primary btn-sm">Open Micaroo</a>
       </div>
     </nav>
   </header>
@@ -45,50 +53,22 @@
         <p class="req-note">
           <strong>You need:</strong> a Windows PC, an Android phone, the same Wi-Fi, and one restart.
         </p>
-        <div class="hero-cta">
-          <a href="./app.html" class="btn btn-primary btn-lg">Launch Micaroo</a>
-          <a href="#setup" class="btn btn-secondary btn-lg">Setup Guide</a>
+        <div id="hero-cta" class="hero-cta">
+          <a href="#setup" class="btn btn-primary btn-lg">Set up my PC</a>
+          <a href="./app.html" class="btn btn-secondary btn-lg">Already set up? Open Micaroo</a>
+        </div>
+        <div id="phone-visitor-card" class="phone-visitor-card hidden">
+          <h2>Open this page on your Windows PC</h2>
+          <p>Micaroo starts on your PC. Send yourself the link.</p>
+          <div class="phone-visitor-actions">
+            <button id="landing-copy-btn" class="btn btn-primary btn-lg" type="button">Copy link</button>
+            <button id="landing-share-btn" class="btn btn-secondary btn-lg" type="button">Share</button>
+          </div>
         </div>
         <p class="micro-note">One-time setup needed on your PC. Set up once, then connect with one scan.</p>
       </div>
 
-      <!-- ANIMATED VISUAL FLOW -->
-      <div class="flow-stage" aria-label="How Micaroo streams audio from Android to Windows">
-        <div class="flow-node">
-          <div class="node-badge" aria-hidden="true">1</div>
-          <div class="node-title">Android Chrome</div>
-          <div class="node-sub">No phone app to install</div>
-          <div class="eq-bars" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span>
-          </div>
-        </div>
-
-        <div class="flow-link" aria-hidden="true">
-          <span class="flow-tag">Same Wi-Fi</span>
-          <div class="wave-track">
-            <span class="wave-dot d1"></span>
-            <span class="wave-dot d2"></span>
-            <span class="wave-dot d3"></span>
-          </div>
-          <span class="flow-sub">Direct phone-to-PC audio</span>
-        </div>
-
-        <div class="flow-node">
-          <div class="node-badge" aria-hidden="true">2</div>
-          <div class="node-title">Windows Chrome</div>
-          <div class="node-sub">Routes to VB-CABLE</div>
-          <span class="live-chip">CABLE Input</span>
-        </div>
-
-        <div class="flow-arrow" aria-hidden="true">→</div>
-
-        <div class="flow-node">
-          <div class="node-badge" aria-hidden="true">3</div>
-          <div class="node-title">Any PC App</div>
-          <div class="node-sub">Meet · Zoom · Discord · Avatars</div>
-          <span class="live-chip">Mic: CABLE Output</span>
-        </div>
-      </div>
+      <div id="micaroo-story"></div>
     </section>
 
     <!-- TRUST & PRIVACY -->
@@ -117,31 +97,7 @@
       </div>
     </section>
 
-    <!-- PROBLEM -> SOLUTION -->
-    <section class="section container">
-      <div class="story-grid">
-        <div class="story-card story-problem">
-          <span class="eyebrow eyebrow-red">The Problem</span>
-          <h3>Desktop PCs rarely have a built-in mic.</h3>
-          <ul>
-            <li>Buying a USB mic takes time when you need to join a call right now.</li>
-            <li>Most phone-mic tools force installs on both your phone and PC, show ads, or require terminal commands.</li>
-            <li>Web browsers block direct driver access, so normal websites cannot act as a real Windows microphone.</li>
-          </ul>
-        </div>
-        <div class="story-card story-solution">
-          <span class="eyebrow">How Micaroo Fixes It</span>
-          <h3>Direct browser audio meets one audio driver.</h3>
-          <ul>
-            <li><strong>WebRTC</strong> sends voice directly from Android Chrome to Windows Chrome over your local Wi-Fi (no STUN or TURN relays).</li>
-            <li>Chrome's <strong>output routing</strong> sends that tab's sound into <strong>VB-CABLE</strong>, which Windows sees as a real microphone.</li>
-            <li>Auto-detects VB-CABLE, hides the QR code after pairing, and mutes speakers to prevent echo screech.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- FOOLPROOF SETUP GUIDE -->
+    <!-- SETUP GUIDE -->
     <section id="setup" class="section container">
       <div class="section-head">
         <span class="eyebrow">Step-by-Step Setup</span>
@@ -175,7 +131,7 @@
             <li>In Google Meet, Zoom, Discord, or your avatar app, choose <strong>CABLE Output</strong> as your microphone. Done.</li>
           </ol>
           <div class="guide-cta">
-            <a href="./app.html" class="btn btn-primary btn-full">Open Micaroo Now →</a>
+            <a href="./app.html" class="btn btn-primary btn-full">Open Micaroo</a>
           </div>
         </div>
       </div>
@@ -211,7 +167,7 @@
   <footer class="footer container">
     <p>Copyright &copy; 2027 Luke Rayan. All rights reserved. Free to use on the official website; provided "as is", with no warranty.</p>
     <div class="footer-links">
-      <a href="./app.html">Launch App</a>
+      <a href="./app.html">Open Micaroo</a>
       <a href="./privacy.html">Privacy Policy</a>
       <a href="https://github.com/lukerayan-wq/phonemic" target="_blank" rel="noopener">GitHub</a>
     </div>

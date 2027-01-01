@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Micaroo — Your mic is already in your pocket</title>
   <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
   <script src="./vendor/peerjs.min.js" defer></script>
   <script src="./vendor/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=4"></script>
+  <script type="module" src="./src/app.js?v=5"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -20,11 +20,21 @@
         </a>
         <a href="./index.html#setup" class="guide-chip">Setup Guide</a>
       </div>
-      <div class="mode-tabs" role="tablist">
+      <div id="mode-tabs" class="mode-tabs" role="tablist">
         <button id="mode-pc-btn" class="tab-btn active" type="button">PC Receiver</button>
         <button id="mode-phone-btn" class="tab-btn" type="button">Android Mic</button>
       </div>
     </header>
+
+    <!-- PHONE VISITOR WITH NO ROOM CODE (Round 1.5) -->
+    <section id="phone-visitor-card" class="card phone-visitor-card hidden">
+      <h2>Open this page on your Windows PC</h2>
+      <p class="hint">Micaroo starts on your PC. Send yourself the link.</p>
+      <div class="phone-visitor-actions">
+        <button id="app-copy-landing-btn" class="btn btn-primary" type="button">Copy link</button>
+        <button id="app-share-landing-btn" class="btn btn-secondary" type="button">Share</button>
+      </div>
+    </section>
 
     <!-- PC RECEIVER VIEW -->
     <section id="pc-view" class="panel">

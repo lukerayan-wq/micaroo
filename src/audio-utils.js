@@ -145,3 +145,26 @@ export function pickPreferredVbCableId(outputs) {
   const fallback = outputs.find((d) => isVbCableDevice(d.label));
   return fallback ? fallback.deviceId : '';
 }
+
+/**
+ * Detects whether the visitor is on a mobile phone (Android or iPhone).
+ * Checks navigator.userAgentData?.mobile first, falling back to userAgent.
+ * @param {{ userAgentData?: { mobile?: boolean }, userAgent?: string }} nav
+ * @returns {boolean}
+ */
+export function isPhoneDevice(nav) {
+  if (!nav) return false;
+  if (typeof nav.userAgentData?.mobile === 'boolean') {
+    return nav.userAgentData.mobile;
+  }
+  return /Android|iPhone/i.test(nav.userAgent || '');
+}
+
+/**
+ * Returns the clean landing page URL (stripped of app.html, query, and hash).
+ * @param {string} currentHref
+ * @returns {string}
+ */
+export function getLandingUrl(currentHref) {
+  return new URL('./', currentHref).href;
+}

@@ -16,7 +16,6 @@
 
 :root {
   --navy: #14213D;
-  --navy-soft: #1F3157;
   --orange: #FF7A1A;
   --orange-hover: #F06A08;
   --white: #FFFFFF;
@@ -26,7 +25,6 @@
   --live-green: #0B7A4B;
   --live-green-bg: #E8F5EE;
   --problem-red: #C2261C;
-  --problem-red-bg: #FDECEB;
   --neutral-bg: #E9EEF5;
 }
 
@@ -105,7 +103,7 @@ a {
   color: var(--navy);
 }
 
-/* Buttons — WCAG AA contrast: Navy text on Orange, White text on Navy */
+/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -151,8 +149,13 @@ summary:focus-visible {
   color: var(--navy);
 }
 
-.btn-primary:hover {
-  background: var(--orange-hover);
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--orange-hover);
+  }
+  .btn-secondary:hover {
+    background: var(--neutral-bg);
+  }
 }
 
 .btn-secondary {
@@ -161,13 +164,9 @@ summary:focus-visible {
   color: var(--navy);
 }
 
-.btn-secondary:hover {
-  background: var(--neutral-bg);
-}
-
 /* Hero */
 .hero {
-  padding: 56px 20px 36px;
+  padding: 48px 20px 28px;
   text-align: center;
 }
 
@@ -221,166 +220,56 @@ summary:focus-visible {
   flex-wrap: wrap;
 }
 
+/* Phone Visitor Helper Card (Round 1.5) */
+.phone-visitor-card {
+  margin: 0 auto;
+  max-width: 460px;
+  background: var(--white);
+  border: 2px solid var(--navy);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+}
+
+.phone-visitor-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+
+.phone-visitor-card p {
+  margin: 0 0 16px;
+  color: var(--slate);
+  font-size: 0.98rem;
+}
+
+.phone-visitor-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .micro-note {
   margin: 14px 0 0;
   font-size: 0.9rem;
   color: var(--slate);
 }
 
-/* Animated Visual Flow (Navy Hardware Strip matching Logo) */
-.flow-stage {
-  margin: 40px auto 0;
-  padding: 26px 22px;
-  background: var(--navy);
-  color: var(--white);
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.flow-node {
-  flex: 1;
-  min-width: 185px;
-  background: var(--navy-soft);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  padding: 18px 14px;
-  text-align: center;
-}
-
-.node-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--orange);
-  color: var(--navy);
-  font-weight: 700;
-  font-size: 0.95rem;
-  margin-bottom: 10px;
-}
-
-.node-title {
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--white);
-}
-
-.node-sub {
-  color: #CBD5E1;
-  font-size: 0.88rem;
-  margin-top: 3px;
-}
-
-/* Equalizer Bars matching the Micaroo Logo Waveform */
-.eq-bars {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  margin-top: 12px;
-}
-
-.eq-bars span {
-  width: 5px;
-  border-radius: 999px;
-  background: var(--orange);
-  animation: eqBounce 1.1s ease-in-out infinite;
-}
-
-.eq-bars span:nth-child(1) { height: 10px; animation-delay: 0s; }
-.eq-bars span:nth-child(2) { height: 20px; animation-delay: 0.15s; }
-.eq-bars span:nth-child(3) { height: 14px; animation-delay: 0.3s; }
-.eq-bars span:nth-child(4) { height: 24px; animation-delay: 0.45s; }
-.eq-bars span:nth-child(5) { height: 12px; animation-delay: 0.6s; }
-
-@keyframes eqBounce {
-  0%, 100% { transform: scaleY(0.45); }
-  50% { transform: scaleY(1); }
-}
-
-/* Moving Wi-Fi Packets */
-.flow-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 124px;
-  gap: 6px;
-}
-
-.flow-tag {
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--white);
-}
-
-.flow-sub {
-  font-size: 0.8rem;
-  color: #CBD5E1;
-}
-
-.wave-track {
-  position: relative;
-  width: 108px;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.wave-dot {
-  position: absolute;
-  top: 1px;
-  width: 16px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--orange);
-  animation: packetMove 1.8s linear infinite;
-}
-
-.wave-dot.d2 { animation-delay: 0.6s; }
-.wave-dot.d3 { animation-delay: 1.2s; }
-
-@keyframes packetMove {
-  0% { left: -18px; opacity: 0; }
-  15% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { left: 110px; opacity: 0; }
-}
-
-.flow-arrow {
-  font-size: 1.5rem;
-  color: var(--white);
-  font-weight: 700;
-}
-
-.live-chip {
-  display: inline-block;
-  margin-top: 10px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--navy);
-  background: var(--white);
-  border-radius: 999px;
-  padding: 4px 10px;
+#micaroo-story {
+  margin-top: 34px;
+  text-align: left;
 }
 
 /* Sections */
 .section {
-  padding: 44px 20px;
+  padding: 40px 20px;
 }
 
 .section-head {
   text-align: center;
   max-width: 640px;
-  margin: 0 auto 28px;
+  margin: 0 auto 24px;
 }
 
 .section-head h2 {
@@ -402,10 +291,6 @@ summary:focus-visible {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--slate);
-}
-
-.eyebrow-red {
-  color: var(--problem-red);
 }
 
 /* Trust Cards */
@@ -433,48 +318,10 @@ summary:focus-visible {
   font-size: 0.96rem;
 }
 
-/* Problem -> Solution */
-.story-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 16px;
-}
-
-.story-card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px;
-}
-
-.story-solution {
-  border-top: 4px solid var(--navy);
-}
-
-.story-problem {
-  border-top: 4px solid var(--problem-red);
-}
-
-.story-card h3 {
-  margin: 8px 0 12px;
-  font-size: 1.2rem;
-}
-
-.story-card ul {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--slate);
-  font-size: 0.98rem;
-}
-
-.story-card li {
-  margin-bottom: 10px;
-}
-
 /* Setup Guide */
 .guide-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 18px;
 }
 
@@ -640,14 +487,12 @@ code {
   text-decoration: underline;
 }
 
+.hidden {
+  display: none !important;
+}
+
 @media (max-width: 760px) {
   .nav-links a:not(.btn) {
     display: none;
-  }
-  .flow-stage {
-    flex-direction: column;
-  }
-  .flow-arrow {
-    transform: rotate(90deg);
   }
 }

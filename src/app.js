@@ -5,10 +5,12 @@
 import {
   buildRoomUrl,
   generateRoomId,
+  getLandingUrl,
+  isPhoneDevice,
   isVbCableDevice,
   parseRoomIdFromSearch,
   pickPreferredVbCableId
-} from './audio-utils.js?v=3';
+} from './audio-utils.js?v=4';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
@@ -17,9 +19,13 @@ import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=3';
 const $ = (id) => document.getElementById(id);
 
 const els = {
+  modeTabs: $('mode-tabs'),
   modePcBtn: $('mode-pc-btn'),
   modePhoneBtn: $('mode-phone-btn'),
   appBrandLogo: $('app-brand-logo'),
+  phoneVisitorCard: $('phone-visitor-card'),
+  appCopyLandingBtn: $('app-copy-landing-btn'),
+  appShareLandingBtn: $('app-share-landing-btn'),
   pcView: $('pc-view'),
   phoneView: $('phone-view'),
 
@@ -579,6 +585,40 @@ const incomingRoom = parseRoomIdFromSearch(window.location.hash || window.locati
 if (incomingRoom) {
   phoneRoomId = incomingRoom;
   showView('phone');
+} else if (isPhoneDevice(navigator)) {
+  // Round 1.5: A phone with no room code never sees a QR code.
+  els.pcView.classList.add('hidden');
+  els.phoneView.classList.add('hidden');
+  if (els.modeTabs) els.modeTabs.classList.add('hidden');
+  if (els.phoneVisitorCard) els.phoneVisitorCard.classList.remove('hidden');
+
+  const landingUrl = getLandingUrl(window.location.href);
+  if (els.appCopyLandingBtn) {
+    els.appCopyLandingBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(landingUrl);
+        els.appCopyLandingBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          els.appCopyLandingBtn.textContent = 'Copy link';
+        }, 1500);
+      } catch {
+        window.prompt('Copy this link:', landingUrl);
+      }
+    });
+  }
+  if (els.appShareLandingBtn) {
+    if (typeof navigator.share === 'function') {
+      els.appShareLandingBtn.addEventListener('click', () => {
+        navigator.share({
+          title: 'Micaroo',
+          text: 'Your mic is already in your pocket.',
+          url: landingUrl
+        }).catch(() => {});
+      });
+    } else {
+      els.appShareLandingBtn.classList.add('hidden');
+    }
+  }
 } else {
   els.phoneStartBtn.disabled = true;
   setStatus(els.phoneStatus, 'Scan the QR code on your PC (or open the Copy link) to connect.', 'ready');

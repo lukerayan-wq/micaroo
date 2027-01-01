@@ -7,6 +7,8 @@ import {
   computeEffectiveGain,
   evaluateNoiseGate,
   generateRoomId,
+  getLandingUrl,
+  isPhoneDevice,
   isVbCableDevice,
   levelToSegments,
   parseRoomIdFromSearch,
@@ -98,4 +100,23 @@ test('pickPreferredVbCableId prefers standard direct CABLE Input over 16ch and a
     'communications'
   );
   assert.equal(pickPreferredVbCableId([{ deviceId: 'spk-1', label: 'Speakers' }]), '');
+});
+
+test('isPhoneDevice checks userAgentData.mobile first and falls back to userAgent', () => {
+  assert.equal(isPhoneDevice({ userAgentData: { mobile: true }, userAgent: 'Windows' }), true);
+  assert.equal(isPhoneDevice({ userAgentData: { mobile: false }, userAgent: 'Android' }), false);
+  assert.equal(isPhoneDevice({ userAgent: 'Mozilla/5.0 (Linux; Android 14)' }), true);
+  assert.equal(isPhoneDevice({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)' }), true);
+  assert.equal(isPhoneDevice({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }), false);
+});
+
+test('getLandingUrl strips app.html, query, and room hash', () => {
+  assert.equal(
+    getLandingUrl('https://lukerayan-wq.github.io/phonemic/app.html#room=SECRET123456'),
+    'https://lukerayan-wq.github.io/phonemic/'
+  );
+  assert.equal(
+    getLandingUrl('https://lukerayan-wq.github.io/phonemic/index.html?foo=1'),
+    'https://lukerayan-wq.github.io/phonemic/'
+  );
 });
