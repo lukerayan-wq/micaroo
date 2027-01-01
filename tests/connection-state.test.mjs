@@ -6,6 +6,7 @@ import {
   classifyCandidateType,
   formatConnectionFailure,
   getPhonePadState,
+  inspectCandidatePairStats,
   shouldReconnectOnVisible
 } from '../src/connection-state.js';
 
@@ -15,6 +16,32 @@ test('classifyCandidateType distinguishes host-ip, host-mdns, srflx, and relay w
   assert.equal(classifyCandidateType('candidate:3 1 udp 1686052607 203.0.113.5 54321 typ srflx raddr 0.0.0.0 rport 0'), 'srflx');
   assert.equal(classifyCandidateType('candidate:4 1 udp 41885439 198.51.100.2 54321 typ relay'), 'relay');
   assert.equal(classifyCandidateType(''), 'unknown');
+});
+
+test('inspectCandidatePairStats detects blocked local UDP when checks are sent with zero replies', () => {
+  const blocked = inspectCandidatePairStats([
+    { type: 'transport', bytesSent: 0 },
+    { type: 'candidate-pair', requestsSent: 120, responsesReceived: 0, requestsReceived: 0 },
+    { type: 'candidate-pair', requestsSent: 105, responsesReceived: 0, requestsReceived: 0 }
+  ]);
+  assert.deepEqual(blocked, {
+    pairs: 2,
+    requestsSent: 225,
+    responsesReceived: 0,
+    requestsReceived: 0,
+    networkBlocked: true
+  });
+
+  const healthy = inspectCandidatePairStats([
+    { type: 'candidate-pair', requestsSent: 12, responsesReceived: 12, requestsReceived: 10 }
+  ]);
+  assert.equal(healthy.networkBlocked, false);
+
+  const notStarted = inspectCandidatePairStats([
+    { type: 'candidate-pair', requestsSent: 0, responsesReceived: 0, requestsReceived: 0 }
+  ]);
+  assert.equal(notStarted.networkBlocked, false);
+  assert.equal(inspectCandidatePairStats(null).networkBlocked, false);
 });
 
 test('getPhonePadState NEVER shows Mic Live unless connection state is connected', () => {
@@ -82,8 +109,12 @@ test('formatConnectionFailure gives clear guidance for peer-unavailable, network
   assert.match(formatConnectionFailure({ errorType: 'peer-unavailable' }), /cannot find your PC/i);
   assert.match(formatConnectionFailure({ errorType: 'network' }), /Check your internet/i);
   assert.match(
+    formatConnectionFailure({ networkBlocked: true, candidateTypes: ['host-ip', 'srflx'] }),
+    /Windows Mobile Hotspot/i
+  );
+  assert.match(
     formatConnectionFailure({ timedOut: true, candidateTypes: ['host-mdns', 'srflx'] }),
-    /router or Windows Firewall/i
+    /Windows Mobile Hotspot/i
   );
   assert.match(
     formatConnectionFailure({ errorType: 'failed', candidateTypes: ['host-ip', 'srflx'] }),

@@ -323,6 +323,53 @@ a {
   flex-wrap: wrap;
 }
 
+.hotspot-card {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--mist);
+  border: 2px solid var(--orange);
+  color: var(--navy);
+}
+
+.hotspot-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  color: var(--navy);
+}
+
+.hotspot-card p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--slate);
+}
+
+.hotspot-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--navy);
+}
+
+.hotspot-steps li + li {
+  margin-top: 4px;
+}
+
+.hotspot-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hotspot-alt {
+  margin: 12px 0 0 !important;
+  font-size: 0.84rem !important;
+  color: var(--slate);
+}
+
 .pair-info {
   flex: 1;
   min-width: 240px;

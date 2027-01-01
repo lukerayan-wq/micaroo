@@ -1,18 +1,32 @@
 /**
  * Thin WebRTC pairing layer powered by PeerJS.
  * PC creates a room peer; Android connects and sends its processed audio stream.
- * Tries direct peer-to-peer first, with PeerJS encrypted relay fallback when networks block direct UDP.
+ * Uses direct peer-to-peer WebRTC (STUN address discovery only, zero cloud audio relay).
  */
 
-import { classifyCandidateType } from './connection-state.js?v=1';
+import { classifyCandidateType, inspectCandidatePairStats } from './connection-state.js?v=2';
 
 const PEER_PREFIX = 'micaroo-room-';
+const PEER_ICE_CONFIG = {
+  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+};
 
 function getPeerConstructor() {
   if (typeof window === 'undefined' || !window.Peer) {
     throw new Error('PeerJS failed to load. Refresh the page and try again.');
   }
   return window.Peer;
+}
+
+async function readCandidatePairStats(pc) {
+  if (!pc || typeof pc.getStats !== 'function') return null;
+  try {
+    const report = await pc.getStats();
+    if (!report || typeof report.values !== 'function') return null;
+    return inspectCandidatePairStats(report.values());
+  } catch {
+    return null;
+  }
 }
 
 function attachIceDiagnostics(pc, onDiagnostics) {
@@ -51,12 +65,21 @@ export function createReceiverSession({
   onStream,
   onConnected = () => {},
   onDisconnect,
+  onNetworkBlocked = () => {},
   onDiagnostics = () => {}
 }) {
   const Peer = getPeerConstructor();
   const peerId = `${PEER_PREFIX}${roomId}`;
-  const peer = new Peer(peerId, { debug: 1 });
+  const peer = new Peer(peerId, { config: PEER_ICE_CONFIG, debug: 1 });
   let activeCall = null;
+  let blockCheckTimer = null;
+
+  function clearBlockCheckTimer() {
+    if (blockCheckTimer !== null) {
+      clearTimeout(blockCheckTimer);
+      blockCheckTimer = null;
+    }
+  }
 
   peer.on('open', () => {
     onReady();
@@ -68,28 +91,56 @@ export function createReceiverSession({
       call.close();
       return;
     }
+    clearBlockCheckTimer();
     if (activeCall) activeCall.close();
     activeCall = call;
+    let everConnected = false;
+    let reportedBlocked = false;
+
     onStatus('Phone connecting...', 'connecting');
     call.answer();
 
     const pc = call.peerConnection;
     attachIceDiagnostics(pc, onDiagnostics);
 
+    const checkIfNetworkBlocked = async () => {
+      if (call !== activeCall || everConnected || reportedBlocked) return;
+      const stats = await readCandidatePairStats(pc);
+      if (call !== activeCall || everConnected || reportedBlocked) return;
+      if (stats && stats.networkBlocked) {
+        reportedBlocked = true;
+        onNetworkBlocked(stats);
+      }
+    };
+
+    // After 6s of ICE checking with zero incoming replies, surface hotspot guidance early
+    blockCheckTimer = setTimeout(() => {
+      checkIfNetworkBlocked();
+    }, 6000);
+
     pc?.addEventListener('connectionstatechange', () => {
       const state = pc.connectionState;
       if (call !== activeCall) return;
       if (state === 'disconnected') onStatus('Phone connection is weak...', 'connecting');
       if (state === 'connected') {
+        everConnected = true;
+        clearBlockCheckTimer();
         onStatus('Phone connected — receiving live audio', 'connected');
         onConnected();
       }
-      if (state === 'failed') call.close();
+      if (state === 'failed') {
+        clearBlockCheckTimer();
+        checkIfNetworkBlocked().finally(() => {
+          if (call === activeCall) call.close();
+        });
+      }
     });
 
     call.on('stream', (remoteStream) => {
       onStream(remoteStream);
       if (pc?.connectionState === 'connected') {
+        everConnected = true;
+        clearBlockCheckTimer();
         onStatus('Phone connected — receiving live audio', 'connected');
         onConnected();
       } else {
@@ -99,16 +150,30 @@ export function createReceiverSession({
 
     call.on('close', () => {
       if (call !== activeCall) return;
-      activeCall = null;
-      onStatus('Phone disconnected. Scan QR to reconnect.', 'ready');
-      onDisconnect();
+      clearBlockCheckTimer();
+      const finishClose = () => {
+        if (call !== activeCall) return;
+        activeCall = null;
+        if (reportedBlocked) {
+          onStatus('Wi-Fi blocked direct audio — try Windows Mobile Hotspot below.', 'error');
+        } else {
+          onStatus('Phone disconnected. Scan QR to reconnect.', 'ready');
+        }
+        onDisconnect({ networkBlocked: reportedBlocked });
+      };
+      if (!everConnected && !reportedBlocked) {
+        checkIfNetworkBlocked().finally(finishClose);
+      } else {
+        finishClose();
+      }
     });
 
     call.on('error', (err) => {
       if (call !== activeCall) return;
+      clearBlockCheckTimer();
       activeCall = null;
       onStatus(`Call error: ${err.message}`, 'error');
-      onDisconnect();
+      onDisconnect({ networkBlocked: reportedBlocked });
     });
   });
 
@@ -126,6 +191,7 @@ export function createReceiverSession({
 
   return {
     destroy() {
+      clearBlockCheckTimer();
       if (activeCall) activeCall.close();
       peer.destroy();
     }
@@ -147,7 +213,7 @@ export function createSenderSession({
 }) {
   const Peer = getPeerConstructor();
   const targetPeerId = `${PEER_PREFIX}${roomId}`;
-  const peer = new Peer({ debug: 1 });
+  const peer = new Peer({ config: PEER_ICE_CONFIG, debug: 1 });
   let activeCall = null;
   let destroyed = false;
   let currentState = 'connecting';
@@ -167,13 +233,17 @@ export function createSenderSession({
     onStateChange(next);
   }
 
-  function fail({ errorType = '', timedOut = false } = {}) {
+  async function fail({ errorType = '', timedOut = false } = {}) {
     if (destroyed) return;
     clearConnectTimer();
+    const pc = activeCall?.peerConnection;
+    const stats = await readCandidatePairStats(pc);
+    if (destroyed) return;
     setState('failed');
     onFailure({
       errorType,
       timedOut,
+      networkBlocked: Boolean(stats?.networkBlocked),
       candidateTypes: getCandidateTypes()
     });
   }

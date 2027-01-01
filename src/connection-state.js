@@ -67,11 +67,49 @@ export function canAutoRetry({ wantedActive, isVisible, retryCount, maxRetries =
 }
 
 /**
+ * Inspects WebRTC getStats() entries (or plain test objects) to detect when
+ * signaling and ICE candidate exchange succeeded, connectivity checks were sent,
+ * but zero checks or responses arrived (local router/network UDP block).
+ * @param {Iterable<object>|null|undefined} statsEntries
+ * @returns {{ pairs: number, requestsSent: number, responsesReceived: number, requestsReceived: number, networkBlocked: boolean }}
+ */
+export function inspectCandidatePairStats(statsEntries) {
+  let pairs = 0;
+  let requestsSent = 0;
+  let responsesReceived = 0;
+  let requestsReceived = 0;
+
+  if (statsEntries && typeof statsEntries[Symbol.iterator] === 'function') {
+    for (const entry of statsEntries) {
+      if (!entry || entry.type !== 'candidate-pair') continue;
+      pairs += 1;
+      requestsSent += Number(entry.requestsSent || 0);
+      responsesReceived += Number(entry.responsesReceived || 0);
+      requestsReceived += Number(entry.requestsReceived || 0);
+    }
+  }
+
+  return {
+    pairs,
+    requestsSent,
+    responsesReceived,
+    requestsReceived,
+    networkBlocked: requestsSent > 0 && responsesReceived === 0 && requestsReceived === 0
+  };
+}
+
+/**
  * Returns a plain-English error message based on PeerJS error type or ICE diagnostics.
- * @param {{ errorType?: string, candidateTypes?: string[], timedOut?: boolean }} opts
+ * Distinguishes pairing errors, internet errors, and local Wi-Fi blocks.
+ * @param {{ errorType?: string, candidateTypes?: string[], timedOut?: boolean, networkBlocked?: boolean }} opts
  * @returns {string}
  */
-export function formatConnectionFailure({ errorType = '', candidateTypes = [], timedOut = false } = {}) {
+export function formatConnectionFailure({
+  errorType = '',
+  candidateTypes = [],
+  timedOut = false,
+  networkBlocked = false
+} = {}) {
   if (errorType === 'peer-unavailable') {
     return 'We cannot find your PC. Keep Micaroo open on the PC, then scan the code again.';
   }
@@ -80,8 +118,8 @@ export function formatConnectionFailure({ errorType = '', candidateTypes = [], t
   }
   const hasHostIp = candidateTypes.includes('host-ip');
   const hasMdnsOrSrflx = candidateTypes.includes('host-mdns') || candidateTypes.includes('srflx');
-  if (timedOut || (hasMdnsOrSrflx && !hasHostIp)) {
-    return 'Could not connect directly. Your router or Windows Firewall may block Wi-Fi-to-PC traffic. Tap Try again.';
+  if (networkBlocked || timedOut || (hasMdnsOrSrflx && !hasHostIp)) {
+    return 'Paired, but your Wi-Fi is blocking direct audio. Connect to your PC\'s Windows Mobile Hotspot (see PC screen) or switch to mobile data.';
   }
   return 'Lost connection to PC. Tap Try again to reconnect.';
 }

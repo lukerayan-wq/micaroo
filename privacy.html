@@ -29,7 +29,7 @@
     <div class="guide-card" style="gap: 14px;">
       <h3>Short version</h3>
       <p style="margin: 0; color: var(--slate);">
-        We do not receive, record, or store your voice. Your audio streams directly from your phone to your PC whenever your network allows it. If your router or firewall blocks a direct link, your browser automatically falls back to an encrypted PeerJS relay server that cannot hear or decrypt your voice. The optional 8-second test clip stays in your browser tab and is removed when you close or refresh the tab.
+        We do not receive, record, or store your voice. Your audio streams directly from your phone to your PC. It does not pass through a relay server. The optional 8-second test clip stays in your browser tab and is removed when you close or refresh the tab.
       </p>
 
       <h3 style="margin-top: 12px;">What third-party services can see</h3>
@@ -44,9 +44,9 @@
           </thead>
           <tbody>
             <tr>
-              <td>PeerJS signalling &amp; encrypted relay (<code>0.peerjs.com</code>)</td>
-              <td>IP addresses, temporary room code, connection details, and encrypted audio packets only if direct Wi-Fi is blocked</td>
-              <td>No (WebRTC audio is end-to-end encrypted). A compromised signalling server could attempt a man-in-the-middle attack.</td>
+              <td>PeerJS signalling (<code>0.peerjs.com</code>)</td>
+              <td>IP addresses, temporary room code, and connection setup details</td>
+              <td>No (never relays audio). A compromised signalling server could attempt a man-in-the-middle attack.</td>
             </tr>
             <tr>
               <td>Google STUN server (<code>stun.l.google.com</code>)</td>
@@ -72,7 +72,7 @@
 
       <h3 style="margin-top: 12px;">Contact</h3>
       <p style="margin: 0; color: var(--slate);">
-        Questions or privacy concerns? Open an issue on <a href="https://github.com/lukerayan-wq/phonemic/issues" target="_blank" rel="noopener">GitHub Issues</a>.
+        Questions or privacy concerns? Open an issue on <a href="https://github.com/lukerayan-wq/micaroo/issues" target="_blank" rel="noopener">GitHub Issues</a>.
       </p>
     </div>
   </main>

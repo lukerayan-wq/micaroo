@@ -16,11 +16,11 @@ import {
   formatConnectionFailure,
   getPhonePadState,
   shouldReconnectOnVisible
-} from './connection-state.js?v=1';
+} from './connection-state.js?v=2';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=7';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 
@@ -58,6 +58,9 @@ const els = {
   step2Summary: $('step2-summary'),
   step2Body: $('step2-body'),
   pairCard: $('pair-card'),
+  showHotspotHelpBtn: $('show-hotspot-help-btn'),
+  hotspotHelpCard: $('hotspot-help-card'),
+  newQrBtn: $('new-qr-btn'),
   pairedNotice: $('paired-notice'),
   qrContainer: $('qr-container'),
   pairUrlInput: $('pair-url-input'),
@@ -400,6 +403,25 @@ async function sendTestBeepToOutput() {
   }, 900);
 }
 
+function showHotspotHelp(visible) {
+  if (els.hotspotHelpCard) {
+    els.hotspotHelpCard.classList.toggle('hidden', !visible);
+  }
+}
+
+function resetPcRoom() {
+  if (pcSession) {
+    pcSession.destroy();
+    pcSession = null;
+  }
+  pcRoomId = generateRoomId(16);
+  pcPeerReady = false;
+  pcCallActive = false;
+  phoneLive = false;
+  showHotspotHelp(false);
+  initPcReceiver();
+}
+
 function initPcReceiver() {
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
   const pairUrl = buildRoomUrl(baseUrl, pcRoomId);
@@ -433,18 +455,27 @@ function initPcReceiver() {
         phoneLive = true;
         pcCallActive = true;
         step2Expanded = false;
+        showHotspotHelp(false);
         ensurePcAudioPlaying().catch(() => {});
         renderPcSteps();
       },
-      onDisconnect: () => {
+      onNetworkBlocked: () => {
+        pcCallActive = true;
+        showHotspotHelp(true);
+        setStatus(els.pcStatus, 'Wi-Fi blocked direct audio — try Windows Mobile Hotspot below.', 'error');
+      },
+      onDisconnect: ({ networkBlocked = false } = {}) => {
         pcRemoteStream = null;
         phoneLive = false;
-        pcCallActive = false;
+        pcCallActive = networkBlocked;
         step2Expanded = false;
         els.pcAudioOut.srcObject = null;
         if (pcMonitor) pcMonitor.stop();
         pcMeter.reset();
         els.pcRecordBtn.disabled = true;
+        if (networkBlocked) {
+          showHotspotHelp(true);
+        }
         ensurePcAudioPlaying().catch(() => {});
         renderPcSteps();
       },
@@ -727,6 +758,17 @@ els.copyUrlBtn.addEventListener('click', async () => {
     els.pairUrlInput.select();
   }
 });
+
+if (els.showHotspotHelpBtn && els.hotspotHelpCard) {
+  els.showHotspotHelpBtn.addEventListener('click', () => {
+    const isHidden = els.hotspotHelpCard.classList.contains('hidden');
+    showHotspotHelp(isHidden);
+  });
+}
+
+if (els.newQrBtn) {
+  els.newQrBtn.addEventListener('click', () => resetPcRoom());
+}
 
 els.outputSelect.addEventListener('change', () => applyPcOutputRouting());
 els.echoOverride.addEventListener('change', () => applyPcOutputRouting());

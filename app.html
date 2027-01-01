@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Micaroo — Your mic is already in your pocket</title>
   <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
   <script src="./vendor/peerjs.min.js" defer></script>
   <script src="./vendor/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=9"></script>
+  <script type="module" src="./src/app.js?v=10"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -112,10 +112,27 @@
                 <input id="pair-url-input" type="text" readonly aria-label="Pairing URL" />
                 <button id="copy-url-btn" class="btn btn-secondary" type="button">Copy</button>
               </div>
+              <button id="show-hotspot-help-btn" class="link-btn" style="margin-top: 8px;" type="button">Wi-Fi not connecting? Try Windows Mobile Hotspot</button>
             </div>
             <div class="qr-frame">
               <div id="qr-container" class="qr-box" aria-label="QR Code"></div>
             </div>
+          </div>
+
+          <div id="hotspot-help-card" class="hotspot-card hidden" role="status">
+            <h3>Your devices paired, but your Wi-Fi is blocking direct audio</h3>
+            <p>Connect your phone straight to your PC using Windows Mobile Hotspot:</p>
+            <ol class="hotspot-steps">
+              <li>Open <strong>Windows Settings</strong>.</li>
+              <li>Select <strong>Network &amp; internet</strong>.</li>
+              <li>Turn on <strong>Mobile hotspot</strong>.</li>
+              <li>Connect your phone to the Wi-Fi network shown in Windows.</li>
+              <li>Click <strong>New QR code</strong> below and scan again.</li>
+            </ol>
+            <div class="hotspot-actions">
+              <button id="new-qr-btn" class="btn btn-primary" type="button">New QR code</button>
+            </div>
+            <p class="hotspot-alt">No Wi-Fi card on your PC? Switch your phone to mobile data instead (~40 MB/hour).</p>
           </div>
 
           <div id="paired-notice" class="hidden">
@@ -157,7 +174,7 @@
       </div>
 
       <footer class="privacy-note">
-        Your voice goes straight from your phone to your PC when your network allows it. If blocked, it uses an encrypted PeerJS relay that cannot hear your voice.
+        Your voice goes straight from your phone to your PC. It does not pass through a relay server.
         · <a href="./privacy.html">Privacy Policy</a>
         <br />
         Copyright &copy; 2027 Luke Rayan. All rights reserved.
