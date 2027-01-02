@@ -16,11 +16,11 @@ import {
   formatConnectionFailure,
   getPhonePadState,
   shouldReconnectOnVisible
-} from './connection-state.js?v=4';
+} from './connection-state.js?v=5';
 import { createMicPipeline, createStreamMonitor } from './audio-pipeline.js?v=3';
 import { createMeter } from './meter-ui.js?v=3';
 import { createClipRecorder } from './recorder.js?v=3';
-import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=11';
+import { createReceiverSession, createSenderSession } from './rtc-peer.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 
@@ -233,6 +233,8 @@ function showView(view) {
   els.phoneView.classList.toggle('hidden', !isPhone);
   els.modePcBtn.classList.toggle('active', !isPhone);
   els.modePhoneBtn.classList.toggle('active', isPhone);
+  els.modePcBtn.setAttribute('aria-pressed', String(!isPhone));
+  els.modePhoneBtn.setAttribute('aria-pressed', String(isPhone));
 
   if (!isPhone && !pcSession) {
     initPcReceiver();

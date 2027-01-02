@@ -5,6 +5,7 @@ import {
   canAutoRetry,
   classifyCandidateType,
   formatConnectionFailure,
+  formatReceiverError,
   getPhonePadState,
   inspectCandidatePairStats,
   shouldReconnectOnVisible
@@ -149,4 +150,11 @@ test('formatConnectionFailure gives clear guidance for room-busy, peer-unavailab
     formatConnectionFailure({ errorType: 'failed', candidateTypes: ['host-ip', 'srflx'] }),
     /Tap Try again/i
   );
+});
+
+test('formatReceiverError gives plain next steps and never shows raw error codes', () => {
+  assert.match(formatReceiverError({ errorType: 'network' }), /refresh this page/);
+  assert.match(formatReceiverError({ errorType: 'network', everOpened: true }), /Trying again/);
+  assert.match(formatReceiverError({ errorType: 'browser-incompatible' }), /Chrome or Edge/);
+  assert.match(formatReceiverError({ errorType: 'unavailable-id' }), /Refresh this page/);
 });

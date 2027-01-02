@@ -4,7 +4,7 @@
  * Uses direct peer-to-peer WebRTC (STUN address discovery only, zero cloud audio relay).
  */
 
-import { classifyCandidateType, inspectCandidatePairStats } from './connection-state.js?v=4';
+import { classifyCandidateType, formatReceiverError, inspectCandidatePairStats } from './connection-state.js?v=5';
 
 const PEER_PREFIX = 'micaroo-room-';
 const PEER_ICE_CONFIG = {
@@ -73,6 +73,8 @@ export function createReceiverSession({
   const peer = new Peer(peerId, { config: PEER_ICE_CONFIG, debug: 1 });
   let activeCall = null;
   let blockCheckTimer = null;
+  let everOpened = false;
+  let showingPeerError = false;
 
   function clearBlockCheckTimer() {
     if (blockCheckTimer !== null) {
@@ -82,6 +84,11 @@ export function createReceiverSession({
   }
 
   peer.on('open', () => {
+    everOpened = true;
+    if (showingPeerError && !activeCall) {
+      onStatus('Waiting for your phone to scan the code.', 'ready');
+    }
+    showingPeerError = false;
     onReady();
   });
 
@@ -199,7 +206,10 @@ export function createReceiverSession({
 
   peer.on('error', (err) => {
     if (err?.type === 'peer-unavailable') return;
-    onStatus(`Connection error: ${err.type || err.message}`, 'error');
+    // Live audio does not need the pairing service, so never interrupt a working call
+    if (activeCall?.peerConnection?.connectionState === 'connected') return;
+    showingPeerError = true;
+    onStatus(formatReceiverError({ errorType: err?.type, everOpened }), 'error');
   });
 
   return {

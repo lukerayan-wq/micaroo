@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Micaroo — Your mic is already in your pocket</title>
   <link rel="icon" type="image/svg+xml" href="./micaroo-tab-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
   <script src="./vendor/peerjs.min.js" defer></script>
   <script src="./vendor/qrcode.min.js" defer></script>
-  <script type="module" src="./src/app.js?v=14"></script>
+  <script type="module" src="./src/app.js?v=15"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -20,9 +20,9 @@
         </a>
         <a href="./index.html#setup" class="guide-chip">Setup Guide</a>
       </div>
-      <div id="mode-tabs" class="mode-tabs" role="tablist">
-        <button id="mode-pc-btn" class="tab-btn active" type="button">PC Receiver</button>
-        <button id="mode-phone-btn" class="tab-btn" type="button">Android Mic</button>
+      <div id="mode-tabs" class="mode-tabs" role="group" aria-label="Choose device mode">
+        <button id="mode-pc-btn" class="tab-btn active" type="button" aria-pressed="true">PC Receiver</button>
+        <button id="mode-phone-btn" class="tab-btn" type="button" aria-pressed="false">Android Mic</button>
       </div>
     </header>
 

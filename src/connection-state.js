@@ -141,3 +141,21 @@ export function formatConnectionFailure({
   }
   return 'Lost connection to PC. Tap Try again to reconnect.';
 }
+
+/**
+ * Returns a plain-English PC message for pairing service errors.
+ * After the first successful open, the PC retries by itself, so no refresh is needed.
+ * @param {{ errorType?: string, everOpened?: boolean }} opts
+ * @returns {string}
+ */
+export function formatReceiverError({ errorType = '', everOpened = false } = {}) {
+  if (errorType === 'browser-incompatible') {
+    return 'This browser cannot run Micaroo. Use Chrome or Edge on Windows.';
+  }
+  if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(errorType)) {
+    return everOpened
+      ? 'Lost contact with the pairing service. Trying again...'
+      : 'Cannot reach the pairing service. Check your internet, then refresh this page.';
+  }
+  return 'Pairing did not work. Refresh this page and try again.';
+}

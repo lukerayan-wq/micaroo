@@ -110,7 +110,7 @@ a {
 }
 
 .guide-chip {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-muted);
   text-decoration: none;
@@ -186,7 +186,7 @@ body.phone-mode .mode-tabs {
 
 .step-tag {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -255,13 +255,13 @@ body.phone-mode .mode-tabs {
   border-radius: 50%;
   background: var(--live-green);
   color: var(--white);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   flex-shrink: 0;
 }
 
 .step-edit {
   margin-left: auto;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   text-decoration: underline;
 }
 
@@ -293,7 +293,7 @@ body.phone-mode .mode-tabs {
 
 .licence-note {
   margin: 14px 0 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--slate);
   line-height: 1.45;
 }
@@ -323,7 +323,7 @@ body.phone-mode .mode-tabs {
 }
 
 .meter-caption {
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--slate);
 }
@@ -380,7 +380,7 @@ body.phone-mode .mode-tabs {
 
 .hotspot-alt {
   margin: 12px 0 0 !important;
-  font-size: 0.84rem !important;
+  font-size: 0.875rem !important;
   color: var(--slate);
 }
 
@@ -405,7 +405,7 @@ body.phone-mode .mode-tabs {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
@@ -766,7 +766,7 @@ body.phone-mode .btn-secondary {
 
 .advanced-drawer summary::before {
   content: '▸';
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   transition: transform 150ms ease;
 }
 
@@ -831,7 +831,7 @@ audio[controls] {
 .privacy-note {
   text-align: center;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   margin-top: 4px;
   line-height: 1.6;
 }
@@ -854,7 +854,7 @@ audio[controls] {
   align-items: center;
   gap: 8px;
   color: rgba(255, 255, 255, 0.3);
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
 }
 
